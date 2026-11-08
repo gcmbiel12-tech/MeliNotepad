@@ -8,8 +8,8 @@
   'use strict';
   var recebido = global.MeliNotepadConfig || {};
   var cfg = {
-    supabaseUrl: String(recebido.supabaseUrl || '').trim().replace(/\/+$/, ''),
-    supabaseAnonKey: String(recebido.supabaseAnonKey || '').trim()
+    supabaseUrl: String(recebido.supabaseUrl || 'https://tllmihednkqlbtfhabwu.supabase.co').trim().replace(/\/+$/, ''),
+    supabaseAnonKey: String(recebido.supabaseAnonKey || 'sb_publishable_ocxuW8n0pFT9ka2apX2_Kw_VlG4KeZN').trim()
   };
   global.MeliNotepadConfig = cfg;
 

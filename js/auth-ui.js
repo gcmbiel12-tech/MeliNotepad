@@ -148,6 +148,8 @@
     el.message = porId('auth-message');
     el.loginArea = porId('auth-login-area');
     el.loginForm = porId('auth-login-form');
+    el.githubButton = porId('auth-github-login');
+    el.sharedForm = porId('auth-shared-form');
     el.registerForm = porId('auth-register-form');
     el.recoverForm = porId('auth-recover-form');
     el.resetForm = porId('auth-reset-form');
@@ -162,6 +164,27 @@
     var tipoCallback = A.capturarCallback();
 
     mostrarLogin('Entre com sua conta para continuar.');
+    el.sharedForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var senha = porId('auth-shared-password').value;
+      if (!senha) { mensagem('Informe a senha de acesso.', true); return; }
+      definirOcupado(true, el.sharedForm);
+      mensagem('Validando acesso…');
+      A.entrarCompartilhado(senha).then(tratarContexto).catch(function (e) {
+        mostrarLogin(e.message, true);
+      }).finally(function () {
+        porId('auth-shared-password').value = '';
+        definirOcupado(false, el.sharedForm);
+      });
+    });
+
+    el.githubButton.addEventListener('click', function () {
+      try {
+        global.location.assign(A.urlLoginGitHub());
+      } catch (e) {
+        mensagem(e.message, true);
+      }
+    });
     el.loginForm.addEventListener('submit', function (event) {
       event.preventDefault();
       var email = porId('auth-login-email').value.trim();
@@ -240,6 +263,7 @@
       A.sair().finally(function () {
         definirOcupado(false);
         porId('auth-login-password').value = '';
+        porId('auth-shared-password').value = '';
         porId('auth-register-password').value = '';
         document.documentElement.classList.add('auth-configured');
         mostrarLogin('Você saiu da conta.');

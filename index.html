@@ -48,16 +48,22 @@
 <section id="auth-panel" class="auth-panel" hidden aria-labelledby="auth-titulo">
   <div class="auth-panel__cabecalho">
     <h1 id="auth-titulo">Acesso ao MeliNotepad</h1>
-    <p>Entre com sua conta. O código de funcionário de sete dígitos identifica o cadastro, mas não substitui a senha.</p>
+    <p>Use a senha compartilhada para acessar os módulos. O acesso individual permanece disponível para administração e manutenção.</p>
   </div>
   <p id="auth-message" class="auth-mensagem" role="status" aria-live="polite"></p>
 
   <div id="auth-login-area" class="auth-grid">
+    <form id="auth-shared-form" class="cartao auth-login-compartilhado" novalidate>
+      <h2>Entrar com senha compartilhada</h2>
+      <div class="campo"><label for="auth-shared-password">Senha de acesso</label><input id="auth-shared-password" type="password" autocomplete="current-password" required></div>
+      <button type="submit" class="botao botao--primario">Entrar</button>
+    </form>
     <form id="auth-login-form" class="cartao" novalidate>
-      <h2>Entrar</h2>
+      <h2>Entrar com conta individual</h2>
       <div class="campo"><label for="auth-login-email">E-mail</label><input id="auth-login-email" type="email" autocomplete="username" required></div>
       <div class="campo"><label for="auth-login-password">Senha</label><input id="auth-login-password" type="password" autocomplete="current-password" minlength="8" required></div>
       <button type="submit" class="botao botao--primario">Entrar</button>
+      <button type="button" id="auth-github-login" class="botao botao--secundario">Entrar com GitHub</button>
       <button type="button" id="auth-show-recover" class="botao botao--texto">Esqueci minha senha</button>
     </form>
     <form id="auth-register-form" class="cartao" novalidate>

@@ -87,3 +87,5 @@
   .auth-sync-item__acoes .botao { width: 100%; }
   .auth-sync-status { max-width: none; width: 100%; }
 }
+
+.auth-login-compartilhado { grid-column: 1 / -1; width: min(100%, 540px); }

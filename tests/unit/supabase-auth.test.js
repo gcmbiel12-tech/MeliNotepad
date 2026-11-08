@@ -41,6 +41,15 @@ test('Supabase Auth permanece desativado sem URL e chave pública', () => {
   assert.equal(auth.configurado(), false);
 });
 
+test('URL de login GitHub usa callback do MeliNotepad e não expõe segredos', () => {
+  const { auth } = criarAuth(async () => ({ status: 200, body: {} }));
+  const url = new URL(auth.urlLoginGitHub());
+  assert.equal(url.origin, 'https://project.example');
+  assert.equal(url.pathname, '/auth/v1/authorize');
+  assert.equal(url.searchParams.get('provider'), 'github');
+  assert.equal(url.searchParams.get('redirect_to'), 'https://app.example/index.html');
+  assert.equal(url.searchParams.has('client_secret'), false);
+});
 test('login guarda tokens na sessionStorage e RPC envia bearer token', async () => {
   const { auth, valores, chamadas } = criarAuth(async (url, options) => {
     if (url.includes('/auth/v1/token?grant_type=password')) {
@@ -165,4 +174,25 @@ test('download de foto exige bearer token e retorna blob autenticado', async () 
   const baixada = await auth.storageDownload('xpt-fotos', 'foto-456.jpg');
   assert.equal(await baixada.text(), 'imagem-remota');
   assert.equal(chamadas.length, 1);
+});
+test('login compartilhado valida endpoint e armazena sessão sem persistir a senha', async () => {
+  const { auth, valores, chamadas } = criarAuth(async (url, options) => {
+    assert.ok(url.endsWith('/functions/v1/shared-login'));
+    assert.equal(options.method, 'POST');
+    assert.equal(options.headers.apikey, 'public-test-key');
+    assert.equal(options.headers.Authorization, 'Bearer public-test-key');
+    assert.equal(JSON.parse(options.body).password, 'senha-compartilhada-teste');
+    return { status: 200, body: { access_token: 'shared-access', refresh_token: 'shared-refresh', expires_in: 3600, user: { id: 'shared-user' } } };
+  });
+  const user = await auth.entrarCompartilhado('senha-compartilhada-teste');
+  assert.equal(user.id, 'shared-user');
+  assert.equal(JSON.parse(valores.get('melinotepad_auth_session_v1')).access_token, 'shared-access');
+  assert.equal(valores.get('melinotepad_auth_session_v1').includes('senha-compartilhada-teste'), false);
+  assert.equal(chamadas.length, 1);
+});
+
+test('login compartilhado rejeita senha vazia sem chamar o servidor', async () => {
+  const { auth, chamadas } = criarAuth(async () => { throw new Error('Não deveria chamar o servidor'); });
+  await assert.rejects(auth.entrarCompartilhado(''), /Informe a senha de acesso/);
+  assert.equal(chamadas.length, 0);
 });

@@ -106,6 +106,13 @@
     });
   }
 
+  function urlLoginGitHub() {
+    if (!configurado()) throw new Error('A integração Supabase não está configurada.');
+    var url = new URL('/auth/v1/authorize', cfg.supabaseUrl);
+    url.searchParams.set('provider', 'github');
+    url.searchParams.set('redirect_to', global.location.origin + global.location.pathname);
+    return url.toString();
+  }
   function entrar(email, senha) {
     if (!configurado()) return Promise.reject(new Error('A integração Supabase não está configurada.'));
     return enviar('/auth/v1/token?grant_type=password', {
@@ -113,6 +120,37 @@
     }).then(function (data) {
       guardarSessao(data);
       return data.user || null;
+    });
+  }
+
+  function entrarCompartilhado(senha) {
+    if (!configurado()) return Promise.reject(new Error('A integração Supabase não está configurada.'));
+    if (!String(senha || '')) return Promise.reject(new Error('Informe a senha de acesso.'));
+    return global.fetch(cfg.supabaseUrl + '/functions/v1/shared-login', {
+      method: 'POST',
+      headers: {
+        apikey: cfg.supabaseAnonKey,
+        Authorization: 'Bearer ' + cfg.supabaseAnonKey,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ password: String(senha) })
+    }).then(function (res) {
+      return res.text().then(function (texto) {
+        var data = null;
+        if (texto) {
+          try { data = JSON.parse(texto); } catch (e) { data = { message: texto }; }
+        }
+        if (!res.ok) {
+          var erro = new Error(erroDaResposta(data, res.status));
+          erro.status = res.status;
+          throw erro;
+        }
+        if (!data || !data.access_token || !data.refresh_token) {
+          throw new Error('O servidor não retornou uma sessão válida.');
+        }
+        guardarSessao(data);
+        return data.user || null;
+      });
     });
   }
 
@@ -217,6 +255,8 @@
     configurado: configurado,
     sessao: lerSessao,
     entrar: entrar,
+    urlLoginGitHub: urlLoginGitHub,
+    entrarCompartilhado: entrarCompartilhado,
     cadastrar: cadastrar,
     recuperarSenha: recuperarSenha,
     capturarCallback: capturarCallback,
