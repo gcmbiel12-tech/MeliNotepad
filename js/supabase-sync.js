@@ -141,6 +141,7 @@
   function atualizarAviso() {
     var aviso = document.getElementById('auth-local-data-warning');
     if (!aviso) return;
+    var nomes = Object.keys(ativados).filter(function (nome) { return ativados[nome]; });
     if (!nomes.length) {
       aviso.hidden = false;
       aviso.textContent = 'Os dados operacionais continuam locais.';

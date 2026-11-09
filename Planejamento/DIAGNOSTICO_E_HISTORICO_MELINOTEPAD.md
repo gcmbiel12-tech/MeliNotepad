@@ -975,3 +975,14 @@ Foi adicionada preparação de impressão a partir da seleção temporária exis
 - Os arquivos originais em dados/qr-rotas/originais/ não foram alterados e deixam de ser consultados pela interface.
 - service-worker.js inclui os seis arquivos operacionais no cache estático e foi atualizado para v54.
 - E2E verifica os totais por arquivo (297, 356, 136, 56, 25 e 14) e mantém os testes de interface/seleção/impressão.
+
+## Atualização automática e persistência de autenticação - 09/11/2026
+
+- Causa identificada: o Service Worker atendia primeiro pelo cache, inclusive navegações e arquivos sem versionamento individual. Isso podia manter uma versão antiga após publicação.
+- O Service Worker agora tenta a rede primeiro para recursos da própria origem e usa o cache como fallback offline. A versão do cache foi incrementada para v55; caches antigos do próprio MeliNotepad são removidos na ativação.
+- A sessão Supabase passa a ser persistida em localStorage, permitindo sobreviver a recargas, novas abas e reinicializações do navegador enquanto o refresh token continuar válido. Sessões existentes em sessionStorage são migradas automaticamente. Logout remove os dois registros.
+- A senha digitada não é persistida; somente tokens emitidos pelo Supabase são armazenados. A validade continua controlada pelo Supabase e pela renovação do refresh token.
+- O E2E de autenticação inclui recarga após login compartilhado.
+- O teste E2E dedicado tests/e2e/auth-session-reload.test.js valida a persistência da sessão compartilhada após recarregar a página.
+- tests/unit/supabase-auth.test.js cobre armazenamento persistente, migração de sessão anterior, renovação, logout e callbacks.
+- A inicialização da sincronização também teve uma referência não declarada (nomes) corrigida: agora a indicação de dados locais considera os módulos realmente ativados.

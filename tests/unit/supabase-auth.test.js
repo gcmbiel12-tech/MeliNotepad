@@ -4,6 +4,7 @@ const { carregar } = require('../lib/carregar');
 
 function criarAuth(responder, configuracao, localizacao) {
   const valores = new Map();
+  const valoresSessao = new Map();
   const chamadas = [];
   const storage = {
     getItem: k => valores.has(k) ? valores.get(k) : null,
@@ -12,7 +13,12 @@ function criarAuth(responder, configuracao, localizacao) {
   };
   const ctx = carregar(['js/supabase-auth.js'], {
     MeliNotepadConfig: configuracao || { supabaseUrl: 'https://project.example', supabaseAnonKey: 'public-test-key' },
-    sessionStorage: storage,
+    localStorage: storage,
+    sessionStorage: {
+      getItem: k => valoresSessao.has(k) ? valoresSessao.get(k) : null,
+      setItem: (k, v) => valoresSessao.set(k, String(v)),
+      removeItem: k => valoresSessao.delete(k)
+    },
     location: Object.assign({ origin: 'https://app.example', pathname: '/index.html', search: '', hash: '' }, localizacao || {}),
     history: { replaceState: function (state, title, url) { ctx.historyUrl = url; } },
     URL,
@@ -28,7 +34,7 @@ function criarAuth(responder, configuracao, localizacao) {
       };
     }
   });
-  return { auth: ctx.SupabaseAuth, valores, chamadas };
+  return { auth: ctx.SupabaseAuth, valores, valoresSessao, chamadas };
 }
 
 const session = (access, refresh, expires = Math.floor(Date.now() / 1000) + 3600) => ({
@@ -50,7 +56,7 @@ test('URL de login GitHub usa callback do MeliNotepad e não expõe segredos', (
   assert.equal(url.searchParams.get('redirect_to'), 'https://app.example/index.html');
   assert.equal(url.searchParams.has('client_secret'), false);
 });
-test('login guarda tokens na sessionStorage e RPC envia bearer token', async () => {
+test('login guarda tokens na localStorage e RPC envia bearer token', async () => {
   const { auth, valores, chamadas } = criarAuth(async (url, options) => {
     if (url.includes('/auth/v1/token?grant_type=password')) {
       assert.equal(options.headers.apikey, 'public-test-key');
@@ -71,6 +77,13 @@ test('login guarda tokens na sessionStorage e RPC envia bearer token', async () 
   assert.equal(chamadas.length, 2);
 });
 
+test('migra sessão antiga da sessionStorage para localStorage', () => {
+  const { auth, valores, valoresSessao } = criarAuth(async () => ({ status: 200, body: {} }));
+  valoresSessao.set('melinotepad_auth_session_v1', JSON.stringify(session('access-old', 'refresh-old')));
+  assert.equal(auth.sessao().access_token, 'access-old');
+  assert.equal(JSON.parse(valores.get('melinotepad_auth_session_v1')).refresh_token, 'refresh-old');
+  assert.equal(valoresSessao.has('melinotepad_auth_session_v1'), false);
+});
 test('sessão próxima da expiração é renovada antes da RPC', async () => {
   const { auth, valores, chamadas } = criarAuth(async (url, options) => {
     if (url.includes('/auth/v1/token?grant_type=refresh_token')) {

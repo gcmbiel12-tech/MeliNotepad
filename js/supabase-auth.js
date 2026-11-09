@@ -13,8 +13,15 @@
 
   function lerSessao() {
     try {
-      var s = JSON.parse(global.sessionStorage.getItem(KEY) || 'null');
-      return s && s.access_token && s.refresh_token ? s : null;
+      var s = JSON.parse(global.localStorage.getItem(KEY) || 'null');
+      if (s && s.access_token && s.refresh_token) return s;
+      var anterior = JSON.parse(global.sessionStorage.getItem(KEY) || 'null');
+      if (anterior && anterior.access_token && anterior.refresh_token) {
+        global.localStorage.setItem(KEY, JSON.stringify(anterior));
+        global.sessionStorage.removeItem(KEY);
+        return anterior;
+      }
+      return null;
     } catch (e) { return null; }
   }
 
@@ -28,7 +35,8 @@
       user: data.user || null
     };
     try {
-      global.sessionStorage.setItem(KEY, JSON.stringify(sessao));
+      global.localStorage.setItem(KEY, JSON.stringify(sessao));
+      try { global.sessionStorage.removeItem(KEY); } catch (e) { /* migração opcional */ }
     } catch (e) {
       throw new Error('O navegador bloqueou o armazenamento temporário da sessão.');
     }
@@ -36,7 +44,8 @@
   }
 
   function limparSessao() {
-    try { global.sessionStorage.removeItem(KEY); } catch (e) { /* sessão já indisponível */ }
+    try { global.localStorage.removeItem(KEY); } catch (e) { /* armazenamento indisponível */ }
+    try { global.sessionStorage.removeItem(KEY); } catch (e) { /* armazenamento indisponível */ }
   }
 
   function erroDaResposta(data, status) {

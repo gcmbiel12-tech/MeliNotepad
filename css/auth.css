@@ -6,8 +6,7 @@
 .auth-configured #conteudo-principal { display: none !important; }
 
 .auth-panel,
-.auth-admin-panel,
-.auth-aviso-local {
+.auth-admin-panel {
   width: min(100% - 2rem, 1100px);
   margin: 1.25rem auto;
 }
@@ -15,6 +14,7 @@
 .auth-panel[hidden],
 .auth-admin-panel[hidden],
 .auth-aviso-local[hidden],
+#auth-local-data-warning,
 .auth-header[hidden] { display: none !important; }
 .auth-panel__cabecalho { max-width: 760px; }
 .auth-panel__cabecalho h1 { margin: 0 0 .5rem; }
@@ -37,7 +37,6 @@
 .auth-sync-status[hidden],
 #auth-sync-toggle[hidden],
 #save-status.save-status--neutro { display: none !important; }
-.auth-aviso-local { padding: .8rem 1rem; border: 1px solid #e2c65c; border-radius: .6rem; background: #fff8d8; color: #594800; }
 .auth-admin-panel { display: grid; gap: .75rem; }
 .auth-admin-panel .cartao__cabecalho { align-items: center; }
 .auth-admin-panel h2 { margin: 0; }
@@ -49,8 +48,7 @@
 .auth-pending-list__vazio { padding: .75rem; color: var(--texto-secundario, #555); }
 @media (max-width: 700px) {
   .auth-panel,
-  .auth-admin-panel,
-  .auth-aviso-local { width: min(100% - 1rem, 1100px); margin: .75rem auto; }
+  .auth-admin-panel { width: min(100% - 1rem, 1100px); margin: .75rem auto; }
   .auth-grid { grid-template-columns: minmax(0, 1fr); }
   .auth-header { justify-content: flex-start; width: 100%; }
   .auth-header__usuario { max-width: none; width: 100%; }

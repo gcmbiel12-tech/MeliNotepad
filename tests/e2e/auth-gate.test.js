@@ -117,7 +117,7 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote) {
       assert.equal(await page.locator('#conteudo-principal').isVisible(), true);
       assert.equal(await page.locator('#auth-panel').isVisible(), false);
       assert.match(await page.locator('#auth-user-label').innerText(), /Funcionário Teste.*0000123/);
-      assert.match(await page.locator('#auth-local-data-warning').innerText(), /continuam locais|Sincronização ativa/);
+      assert.equal(await page.locator('#auth-local-data-warning').isVisible(), false, 'aviso de dados locais não aparece na interface');
       await page.locator('#auth-sync-toggle').click();
       await page.locator('#auth-sync-list .auth-sync-item').first().waitFor({ state: 'visible' });
       await page.locator('#auth-sync-list .auth-sync-item').first().locator('button').first().click();
@@ -352,7 +352,8 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote) {
       const sharedCall = calls.find(x => x.url.endsWith('/functions/v1/shared-login'));
       assert.ok(sharedCall, 'login compartilhado chama a Edge Function');
       assert.equal(JSON.parse(sharedCall.body).password, 'senha-compartilhada-e2e');
-      assert.equal(await page.evaluate(() => sessionStorage.getItem('melinotepad_auth_session_v1').includes('senha-compartilhada-e2e')), false, 'senha compartilhada não fica armazenada na sessão');
+      assert.equal(await page.evaluate(() => localStorage.getItem('melinotepad_auth_session_v1').includes('senha-compartilhada-e2e')), false, 'senha compartilhada não fica armazenada na sessão');
+      assert.equal(await page.evaluate(() => !!JSON.parse(localStorage.getItem('melinotepad_auth_session_v1')).refresh_token), true, 'tokens persistem sem armazenar a senha');
       assert.deepStrictEqual(errors, [], 'login compartilhado não gera erros JavaScript');
       await context.close();
     }
