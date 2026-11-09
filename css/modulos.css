@@ -1032,6 +1032,13 @@ dialog.modal[id^="dlg-xpt-"] {
   #nex-tab-ocorrencias .item-ocorrencia__acoes .botao { flex: 1 1 auto; }
 }
 
+/* Ações de compartilhamento e exportação do módulo Intervalos. */
+.interv-acoes-compartilhar { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; margin:.75rem 0; }
+.interv-acoes-compartilhar .botao { flex:0 1 auto; }
+@media (max-width:600px) {
+  .interv-acoes-compartilhar .botao { flex:1 1 100%; width:100%; }
+}
+
 /* Ações e formulários mais fáceis de usar em Funcionários e XPT. */
 #modulo-intervalos #fn-busca { width: 100%; min-height: 42px; margin-bottom: .75rem; }
 #modulo-intervalos .acoes-tabela { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }

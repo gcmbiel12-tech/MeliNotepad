@@ -394,8 +394,107 @@
   function exportar() {
     recarregar();
     UI.baixarArquivo('melinotepad_intervalos_' + dataLocal(agora()) + '.json', NS.ModStore.exportarJson('intervalos', estado));
-    UI.avisar('Backup de Intervalos exportado.', 'sucesso');
+    UI.avisar('Backup de dados (JSON) exportado.', 'sucesso');
   }
+
+  function exportarPdf() {
+    recarregar();
+    var instante = agora();
+    var intervalos = estado.intervalos.slice().sort(function (a, b) { return Date.parse(b.saidaAt) - Date.parse(a.saidaAt); });
+    var ativos = intervalos.filter(function (i) { return i.status === 'ativo'; });
+    var encerrados = intervalos.filter(function (i) { return i.status === 'encerrado'; });
+
+    function texto(area, tag, classe, valor) {
+      var n = document.createElement(tag);
+      if (classe) n.className = classe;
+      n.textContent = valor;
+      area.appendChild(n);
+      return n;
+    }
+    function tabela(area, cabecalhos, linhas) {
+      var t = document.createElement('table'); t.className = 'print-tabela';
+      var thead = document.createElement('thead'), trh = document.createElement('tr');
+      cabecalhos.forEach(function (v) { var th = document.createElement('th'); th.textContent = v; trh.appendChild(th); });
+      thead.appendChild(trh); t.appendChild(thead);
+      var tbody = document.createElement('tbody');
+      linhas.forEach(function (linha) {
+        var tr = document.createElement('tr');
+        linha.forEach(function (v) { var td = document.createElement('td'); td.textContent = v == null || v === '' ? '—' : String(v); tr.appendChild(td); });
+        tbody.appendChild(tr);
+      });
+      t.appendChild(tbody); area.appendChild(t);
+    }
+    function data(ms) { return U.formatarDataOperacional(new Date(ms)); }
+    function hora(ms) { return U.formatarHoraOperacional(new Date(ms)); }
+    function duracao(min) { return Math.floor(min / 60) + ' h ' + (min % 60) + ' min'; }
+
+    NS.Impressao.imprimir('MeliNotepad_Intervalos_Backup_' + dataLocal(instante), function (area) {
+      texto(area, 'h1', 'print-titulo', 'Backup de Intervalos');
+      texto(area, 'p', 'print-info', 'Gerado em: ' + U.formatarDataHoraOperacional(new Date(instante)));
+      texto(area, 'p', 'print-totais', 'Funcionários: ' + estado.funcionarios.length + ' · Intervalos: ' + intervalos.length + ' · Em andamento: ' + ativos.length + ' · Encerrados: ' + encerrados.length);
+      texto(area, 'h2', 'print-subtitulo', 'Cadastro de funcionários');
+      tabela(area, ['Funcionário', 'Setor', 'Situação'], estado.funcionarios.slice().sort(function (a, b) {
+        return R.normalizar(a.nome).localeCompare(R.normalizar(b.nome));
+      }).map(function (f) { return [f.nome, f.setor || 'Sem setor', f.ativo === false ? 'Inativo' : 'Ativo']; }));
+      texto(area, 'h2', 'print-subtitulo', 'Registros de intervalos');
+      tabela(area, ['Funcionário / setor', 'Saída', 'Retorno previsto', 'Retorno real', 'Duração prevista', 'Tempo decorrido', 'Situação'], intervalos.map(function (i) {
+        var saida = Date.parse(i.saidaAt), retornoPrevisto = Date.parse(i.retornoPrevistoAt), retornoReal = i.retornoRealAt ? Date.parse(i.retornoRealAt) : null;
+        var av = R.avaliar(i, i.status === 'encerrado' ? retornoReal : instante);
+        var situacao = i.status === 'ativo' ? (av.excedido ? 'Em andamento · excedido' : 'Em andamento') : (av.excedido ? 'Encerrado · excedido' : 'Encerrado · no prazo');
+        return [i.funcionarioNome + (i.setor ? ' · ' + i.setor : ''), data(saida) + ' ' + hora(saida), data(retornoPrevisto) + ' ' + hora(retornoPrevisto), retornoReal ? data(retornoReal) + ' ' + hora(retornoReal) : 'Em andamento', i.duracaoPrevistaMin + ' min', duracao(av.minutos), situacao];
+      }));
+    });
+  }
+
+  function textoWhatsApp(intervalos, titulo, instante) {
+    var linhas = ['*MeliNotepad · Intervalos*', '*' + titulo + '*', 'Atualizado em: ' + U.formatarDataHoraOperacional(new Date(instante)), 'Total: ' + intervalos.length];
+    intervalos.forEach(function (i, indice) {
+      var fim = i.status === 'encerrado' ? Date.parse(i.retornoRealAt) : instante;
+      var av = R.avaliar(i, fim);
+      var situacao = i.status === 'ativo' ? (av.excedido ? 'EXCEDIDO' : 'Em andamento') : (av.excedido ? 'Excedeu em ' + (av.minutos - av.limite) + ' min' : 'No prazo');
+      linhas.push('');
+      linhas.push((indice + 1) + '. *' + i.funcionarioNome + '*' + (i.setor ? ' · ' + i.setor : ''));
+      linhas.push('Saída: ' + U.formatarDataHoraOperacional(i.saidaAt));
+      linhas.push('Retorno previsto: ' + U.formatarDataHoraOperacional(i.retornoPrevistoAt));
+      if (i.status === 'encerrado') linhas.push('Retorno real: ' + U.formatarDataHoraOperacional(i.retornoRealAt));
+      linhas.push('Duração prevista: ' + i.duracaoPrevistaMin + ' min · Decorrido: ' + av.minutos + ' min');
+      linhas.push('Situação: ' + situacao);
+    });
+    if (!intervalos.length) linhas.push('Nenhum registro encontrado.');
+    return linhas.join('\n');
+  }
+
+  function copiarTexto(texto) {
+    function sucesso() { UI.avisar('Mensagem copiada. Cole no WhatsApp.', 'sucesso'); }
+    function falha() { UI.avisar('Não foi possível copiar automaticamente neste navegador.', 'erro'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(sucesso).catch(function () { copiarAlternativo(); });
+      return;
+    }
+    copiarAlternativo();
+    function copiarAlternativo() {
+      var campo = h('textarea', { readonly: true, class: 'area-copia-manual' });
+      campo.value = texto; document.body.appendChild(campo); campo.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      campo.remove();
+      if (ok) sucesso(); else falha();
+    }
+  }
+
+  function copiarAtivosWhatsApp() {
+    recarregar();
+    var instante = agora();
+    var itens = R.ordenar(estado.intervalos.filter(function (i) { return i.status === 'ativo'; }), instante).map(function (x) { return x.i; });
+    copiarTexto(textoWhatsApp(itens, 'Intervalos ativos', instante));
+  }
+
+  function copiarHistoricoWhatsApp() {
+    recarregar();
+    var instante = agora();
+    copiarTexto(textoWhatsApp(filtrarHistorico(), 'Histórico de intervalos', instante));
+  }
+
   function importar(arquivo) {
     var leitor = new FileReader();
     leitor.onload = function () {
@@ -439,7 +538,10 @@
           h('div', { class: 'contador' }, [el.cTotal, h('span', { class: 'contador__rotulo', text: 'Em andamento' })]),
           h('div', { class: 'contador contador--resolvido' }, [el.cPrazo, h('span', { class: 'contador__rotulo', text: 'No prazo' })]),
           h('div', { class: 'contador contador--vermelho' }, [el.cExc, h('span', { class: 'contador__rotulo', text: 'Excedidos' })])]),
-        h('button', { type: 'button', class: 'botao botao--primario btn-grande', id: 'iv-novo', text: '+ NOVO INTERVALO', onclick: abrirNovo }),
+        h('div', { class: 'acoes-form interv-acoes-compartilhar' }, [
+          h('button', { type: 'button', class: 'botao botao--secundario', id: 'iv-copiar-ativos', text: 'Copiar ativos para WhatsApp', onclick: copiarAtivosWhatsApp }),
+          h('button', { type: 'button', class: 'botao botao--primario btn-grande', id: 'iv-novo', text: '+ NOVO INTERVALO', onclick: abrirNovo })
+        ]),
         el.vazioAtivos, el.tabelaAtivos])]);
     el.corpoAtivos.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-campo]'); if (b) abrirDetalhe(b.dataset.id, b.dataset.campo);
@@ -482,14 +584,20 @@
     el.relatorioHist = h('div', { id: 'iv-relatorio-historico', class: 'relatorio-seletor' });
     el.s_historico = h('section', { id: 'interv-historico', class: 'modulo', hidden: true }, [
       h('div', { class: 'cartao' }, [h('h3', { text: 'Histórico de intervalos' }), el.relatorioHist,
+          h('div', { class: 'acoes-form interv-acoes-compartilhar' }, [
+            h('button', { type: 'button', class: 'botao botao--secundario', id: 'iv-copiar-historico', text: 'Copiar histórico para WhatsApp', onclick: copiarHistoricoWhatsApp })
+          ]),
           h('div', { class: 'interv-filtros' }, [UI.campo('Funcionário', el.fFunc), UI.campo('Período da saída', el.fPeriodo), UI.campo('Data da saída', el.fData), UI.campo('De', el.fInicio), UI.campo('Até', el.fFim), UI.campo('Buscar funcionário', el.fBusca), UI.campo('Setor', el.fSetor),
           h('button', { type: 'button', class: 'botao botao--texto', id: 'hs-limpar', text: 'Limpar filtros', onclick: function () { ui.filtro = { func: '', periodo: 'todos', data: '', inicio: '', fim: '', setor: '*', busca: '' }; renderHistorico(); } })]),
         el.contHist, el.vazioHist,
         h('div', { class: 'tabela-rolavel' }, [h('table', { class: 'tabela-modulo tabela-hist' }, [h('thead', {}, [h('tr', {}, ['Funcionário', 'Setor', 'Data', 'Saída', 'Prevista', 'Retorno previsto', 'Retorno real', 'Situação', 'Alterações'].map(function (t) { return h('th', { scope: 'col', text: t }); }))]), el.corpoHist])])]),
       h('div', { class: 'cartao' }, [h('h3', { text: 'Backup de Intervalos' }),
-        h('p', { class: 'texto-apoio', text: 'Exporta funcionários e intervalos deste aparelho. Ao importar, os dados são mesclados: nada existente é apagado nem substituído, e importar o mesmo arquivo duas vezes não duplica registros.' }),
-        h('div', { class: 'acoes-form' }, [h('button', { type: 'button', class: 'botao botao--secundario', id: 'iv-exportar', text: 'Exportar backup (JSON)', onclick: exportar }),
-          h('button', { type: 'button', class: 'botao botao--secundario', id: 'iv-importar', text: 'Importar e mesclar (JSON)', onclick: function () { arq.click(); } }), arq])])]);
+        h('p', { class: 'texto-apoio', text: 'Gere um relatório organizado em PDF para consulta ou um arquivo JSON para restaurar os dados. A importação mescla os registros: nada existente é apagado nem substituído.' }),
+        h('div', { class: 'acoes-form interv-acoes-compartilhar' }, [
+          h('button', { type: 'button', class: 'botao botao--primario', id: 'iv-exportar-pdf', text: 'Gerar backup em PDF', onclick: exportarPdf }),
+          h('button', { type: 'button', class: 'botao botao--secundario', id: 'iv-exportar', text: 'Backup de dados (JSON)', onclick: exportar }),
+          h('button', { type: 'button', class: 'botao botao--secundario', id: 'iv-importar', text: 'Importar e mesclar (JSON)', onclick: function () { arq.click(); } }), arq
+        ])])]);
     [el.s_ativos, el.s_funcionarios, el.s_historico].forEach(function (s) { raiz.appendChild(s); });
   }
 

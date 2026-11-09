@@ -188,7 +188,7 @@
     r.registros.forEach(function (i) {
       var sec = el('section', 'print-registro');
       sec.appendChild(el('h3', 'print-dia', U.formatarDataOperacional(i.saidaAt) + ' · ' + i.funcionarioNome));
-      sec.appendChild(el('p', 'print-info', 'ID do registro: ' + i.id + ' · ID do funcionário: ' + i.funcionarioId + ' · Setor: ' + (i.setor || '—')));
+      sec.appendChild(el('p', 'print-info', 'Setor: ' + (i.setor || 'Sem setor')));
       sec.appendChild(tabela(['Saída', 'Retorno previsto', 'Retorno real', 'Duração prevista', 'Tempo decorrido', 'Situação'], [[U.formatarDataHoraOperacional(i.saidaAt), U.formatarDataHoraOperacional(i.retornoPrevistoAt), U.formatarDataHoraOperacional(i.retornoRealAt), i.duracaoPrevistaMin + ' min', duracao(i.minutosDecorridos), i.situacao]]));
       if (i.alteracoes.length) {
         sec.appendChild(el('h4', 'print-dia', 'Alterações registradas'));
