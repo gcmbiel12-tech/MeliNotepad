@@ -13,7 +13,7 @@
  * incremente CACHE_VERSION abaixo. Veja o README para o passo a passo.
  */
 
-var CACHE_VERSION = 'v51';
+var CACHE_VERSION = 'v54';
 var CACHE_NAME = 'melinotepad-estatico-' + CACHE_VERSION;
 
 var ARQUIVOS_ESSENCIAIS = [
@@ -52,6 +52,12 @@ var ARQUIVOS_ESSENCIAIS = [
   './dados/qr-rotas/originais/QRops201-300.txt',
   './dados/qr-rotas/originais/QROps301-400.txt',
   './dados/qr-rotas/originais/QRops401.txt',
+  './dados/qr-rotas/AM.txt',
+  './dados/qr-rotas/PM.txt',
+  './dados/qr-rotas/SD.txt',
+  './dados/qr-rotas/SDE.txt',
+  './dados/qr-rotas/CHP.txt',
+  './dados/qr-rotas/CPM.txt',
   './js/shell.js',
   './js/telas-iniciais.js',
   './js/tradutor.js',

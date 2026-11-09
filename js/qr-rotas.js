@@ -1,13 +1,7 @@
 (function (global, document) {
   'use strict';
 
-  var ARQUIVOS_QR = [
-    'QRops1-100.txt',
-    'QRops101-200.txt',
-    'QRops201-300.txt',
-    'QROps301-400.txt',
-    'QRops401.txt'
-  ];
+  var ARQUIVOS_QR = ['AM.txt', 'PM.txt', 'SD.txt', 'SDE.txt', 'CHP.txt', 'CPM.txt'];
   var ORDEM_SETORES = ['AM', 'PM', 'SD', 'SDE', 'CHP', 'CPM'];
   var app = null;
   var setores = [];
@@ -113,11 +107,16 @@
 
         var identificacao = (match[3] + match[4]).toUpperCase();
         var setor = normalizarSetor(identificacao);
+        var setorArquivo = normalizarSetor(nomeArquivo.replace(/\.txt$/i, ''));
+        if (setor !== setorArquivo) {
+          throw new Error('O QR Code ' + assignment + ' está no arquivo ' + nomeArquivo + ', mas pertence ao setor ' + setor + '.');
+        }
         var registro = {
           id: containerId,
           containerId: containerId,
           facilityId: String(payload.facility_id),
           assignment: assignment,
+          payload: payload,
           prefixado: assignment.charAt(0) === '>',
           identificacao: identificacao,
           setor: setor,
@@ -135,7 +134,7 @@
       });
     });
 
-    if (!registros.length) throw new Error('Nenhum QR Code válido foi encontrado nos arquivos originais.');
+    if (!registros.length) throw new Error('Nenhum QR Code válido foi encontrado nos arquivos dos setores.');
 
     var nomesSetores = Object.keys(porSetor).sort(function (a, b) {
       var ia = ORDEM_SETORES.indexOf(a);
@@ -180,10 +179,17 @@
     var total = totalSelecionado();
     if (resumo) resumo.textContent = total + ' de ' + todosQRs.length + ' QR Codes selecionados';
     if (limpar) limpar.disabled = total === 0;
+    var imprimir = document.getElementById('qr-rotas-imprimir');
+    if (imprimir) imprimir.disabled = total === 0;
   }
 
   function selecionarTudo() {
-    todosQRs.forEach(function (qr) { selecionadas[qr.id] = true; });
+    var setor = setores.find(function (item) { return item.nome === setorAtivo; });
+    if (!setor) return;
+
+    setor.rotas.forEach(function (rota) {
+      rota.qrs.forEach(function (qr) { selecionadas[qr.id] = true; });
+    });
     renderizarSetor();
   }
 
@@ -287,6 +293,126 @@
     atualizarResumo();
   }
 
+  var ultimaSolicitacaoImpressao = 0;
+
+  function escaparHtml(valor) {
+    return String(valor).replace(/[&<>"']/g, function (caractere) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[caractere];
+    });
+  }
+
+  function obterSelecionados() {
+    return todosQRs.filter(function (qr) { return !!selecionadas[qr.id]; }).sort(function (a, b) {
+      var ia = ORDEM_SETORES.indexOf(a.setor);
+      var ib = ORDEM_SETORES.indexOf(b.setor);
+      if (ia === -1) ia = ORDEM_SETORES.length;
+      if (ib === -1) ib = ORDEM_SETORES.length;
+      return ia - ib ||
+        a.rota.localeCompare(b.rota, 'pt-BR', { numeric: true, sensitivity: 'base' }) ||
+        a.numero - b.numero ||
+        a.identificacao.localeCompare(b.identificacao, 'pt-BR');
+    });
+  }
+
+  function obterEstiloImpressao(formato, tamanho) {
+    if (formato === 'zebra') {
+      var alturaZebra = tamanho === 'pequeno' ? 30 : 40;
+      var qrZebra = tamanho === 'pequeno' ? 19 : 27;
+      var fonteZebra = tamanho === 'pequeno' ? 9 : 12;
+      return {
+        css: '@page{size:50mm ' + alturaZebra + 'mm;margin:0}' +
+          '*{box-sizing:border-box}' +
+          'html,body{width:50mm;margin:0;padding:0;background:#fff;color:#000;font-family:Arial,sans-serif}' +
+          '.folha{width:50mm;margin:0;padding:0}' +
+          '.etiqueta{width:50mm;height:' + alturaZebra + 'mm;margin:0;padding:1.5mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm;overflow:hidden;break-after:page;break-inside:avoid;background:#fff}' +
+          '.etiqueta:last-child{break-after:auto}' +
+          '.etiqueta svg{display:block;width:' + qrZebra + 'mm;height:' + qrZebra + 'mm;flex:0 0 auto}' +
+          '.identificacao{display:block;margin:0;font-size:' + fonteZebra + 'pt;font-weight:800;line-height:1;text-align:center;white-space:nowrap}' +
+          '@media screen{body{padding:8mm;background:#e9edf2}.etiqueta{margin:0 auto 5mm;box-shadow:0 1px 5px #999}}'
+      };
+    }
+
+    if (formato === 'grande') {
+      var qrGrande = tamanho === 'pequeno' ? 105 : 145;
+      var fonteGrande = tamanho === 'pequeno' ? 22 : 28;
+      return {
+        css: '@page{size:A4 portrait;margin:0}' +
+          '*{box-sizing:border-box}' +
+          'html,body{margin:0;padding:0;background:#fff;color:#000;font-family:Arial,sans-serif}' +
+          '.folha{width:210mm;margin:0;padding:0}' +
+          '.etiqueta{width:210mm;height:297mm;margin:0;padding:15mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10mm;overflow:hidden;break-after:page;break-inside:avoid;background:#fff}' +
+          '.etiqueta:last-child{break-after:auto}' +
+          '.etiqueta svg{display:block;width:' + qrGrande + 'mm;height:' + qrGrande + 'mm;flex:0 0 auto}' +
+          '.identificacao{display:block;margin:0;font-size:' + fonteGrande + 'pt;font-weight:800;line-height:1;text-align:center;white-space:nowrap}' +
+          '@media screen{body{padding:10mm;background:#e9edf2}.etiqueta{margin:0 auto 8mm;box-shadow:0 1px 8px #bbb}}'
+      };
+    }
+
+    var colunas = tamanho === 'pequeno' ? 4 : 3;
+    var qrGrade = tamanho === 'pequeno' ? 27 : 43;
+    var fonteGrade = tamanho === 'pequeno' ? 9 : 13;
+    var larguraCelula = tamanho === 'pequeno' ? 48 : 64;
+    var alturaCelula = tamanho === 'pequeno' ? 45 : 68;
+    var gapGrade = tamanho === 'pequeno' ? 2 : 3;
+    return {
+      css: '@page{size:A4 portrait;margin:5mm}' +
+        '*{box-sizing:border-box}' +
+        'html,body{margin:0;padding:0;background:#fff;color:#000;font-family:Arial,sans-serif}' +
+        '.folha{width:200mm;margin:0 auto;display:grid;grid-template-columns:repeat(' + colunas + ',' + larguraCelula + 'mm);grid-auto-rows:' + alturaCelula + 'mm;gap:' + gapGrade + 'mm;align-content:start;justify-content:center}' +
+        '.etiqueta{width:' + larguraCelula + 'mm;height:' + alturaCelula + 'mm;padding:2mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5mm;overflow:hidden;break-inside:avoid;background:#fff}' +
+        '.etiqueta svg{display:block;width:' + qrGrade + 'mm;height:' + qrGrade + 'mm;flex:0 0 auto}' +
+        '.identificacao{display:block;margin:0;font-size:' + fonteGrade + 'pt;font-weight:800;line-height:1;text-align:center;white-space:nowrap}' +
+        '@media screen{body{padding:8mm;background:#eef0f3}.folha{padding:0 0 8mm}.etiqueta{background:#fff;box-shadow:0 1px 5px #bbb}}'
+    };
+  }
+
+  function imprimirSelecionados() {
+    var formatoEl = document.getElementById('qr-rotas-formato');
+    var tamanhoEl = document.getElementById('qr-rotas-tamanho');
+    var formato = formatoEl ? formatoEl.value : 'grade';
+    var tamanho = tamanhoEl ? tamanhoEl.value : 'medio';
+    var itens = obterSelecionados();
+
+    if (!itens.length) {
+      mostrarErro('Selecione ao menos um QR Code para imprimir.');
+      return;
+    }
+    if (Date.now() - ultimaSolicitacaoImpressao < 1500) return;
+    if (typeof global.qrcode !== 'function') {
+      mostrarErro('O gerador de QR Code não foi carregado.');
+      return;
+    }
+
+    var janela = global.open('', '_blank');
+    if (!janela) {
+      mostrarErro('O navegador bloqueou a janela de impressão. Permita pop-ups para este site.');
+      return;
+    }
+
+    try {
+      var etiquetas = itens.map(function (item) {
+        var qr = global.qrcode(0, 'M');
+        qr.addData(JSON.stringify(item.payload), 'Byte');
+        qr.make();
+        var identificacao = item.assignment.replace(/^>/, '');
+        return '<article class="etiqueta">' + qr.createSvgTag(4, 2) +
+          '<strong class="identificacao">' + escaparHtml(identificacao) + '</strong></article>';
+      }).join('');
+
+      var estilo = obterEstiloImpressao(formato, tamanho);
+      var titulo = formato === 'zebra' ? 'QR Rotas - Zebra ZD411' : 'QR Rotas - ' + (formato === 'grande' ? 'Grande A4' : 'Grade A4');
+      janela.document.open();
+      janela.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">' +
+        '<meta name="viewport" content="width=device-width,initial-scale=1"><title>' + titulo +
+        '</title><style>' + estilo.css + '</style></head><body><main class="folha">' + etiquetas +
+        '</main><script>window.addEventListener("load",function(){setTimeout(function(){window.print()},350)});</script></body></html>');
+      janela.document.close();
+      ultimaSolicitacaoImpressao = Date.now();
+    } catch (erro) {
+      if (janela && !janela.closed) janela.close();
+      mostrarErro('Não foi possível preparar a impressão: ' + (erro && erro.message ? erro.message : 'erro desconhecido') + '.');
+    }
+  }
   function mostrarErro(mensagem) {
     var status = document.getElementById('qr-rotas-status');
     if (!status) return;
@@ -302,7 +428,7 @@
     status.hidden = false;
 
     Promise.all(ARQUIVOS_QR.map(function (nome) {
-      return fetch('./dados/qr-rotas/originais/' + nome).then(function (resposta) {
+      return fetch('./dados/qr-rotas/' + nome).then(function (resposta) {
         if (!resposta.ok) throw new Error('Não foi possível carregar ' + nome + '.');
         return resposta.text().then(function (texto) { return { nome: nome, texto: texto }; });
       });
@@ -362,6 +488,48 @@
     acoes.appendChild(limpar);
     controles.appendChild(acoes);
     painel.appendChild(controles);
+
+    var impressao = criar('section', 'qr-rotas__impressao');
+    impressao.appendChild(criar('h3', '', 'Impressão'));
+    var configuracoes = criar('div', 'qr-rotas__impressao-config');
+    var grupoFormato = criar('label', 'qr-rotas__campo-impressao');
+    grupoFormato.appendChild(criar('span', '', 'Formato'));
+    var formato = criar('select', 'qr-rotas__select-impressao');
+    formato.id = 'qr-rotas-formato';
+    [
+      { valor: 'grade', texto: 'Grade A4' },
+      { valor: 'grande', texto: 'Grande A4' },
+      { valor: 'zebra', texto: 'Etiqueta Zebra ZD411' }
+    ].forEach(function (opcao) {
+      var item = criar('option', '', opcao.texto);
+      item.value = opcao.valor;
+      formato.appendChild(item);
+    });
+    grupoFormato.appendChild(formato);
+    configuracoes.appendChild(grupoFormato);
+
+    var grupoTamanho = criar('label', 'qr-rotas__campo-impressao');
+    grupoTamanho.appendChild(criar('span', '', 'Tamanho'));
+    var tamanho = criar('select', 'qr-rotas__select-impressao');
+    tamanho.id = 'qr-rotas-tamanho';
+    [
+      { valor: 'pequeno', texto: 'Pequeno' },
+      { valor: 'medio', texto: 'Médio' }
+    ].forEach(function (opcao) {
+      var item = criar('option', '', opcao.texto);
+      item.value = opcao.valor;
+      if (opcao.valor === 'medio') item.selected = true;
+      tamanho.appendChild(item);
+    });
+    grupoTamanho.appendChild(tamanho);
+    configuracoes.appendChild(grupoTamanho);
+    impressao.appendChild(configuracoes);
+
+    var imprimir = botao('Imprimir selecionados', 'botao--primario qr-rotas__botao-imprimir', imprimirSelecionados);
+    imprimir.id = 'qr-rotas-imprimir';
+    imprimir.disabled = true;
+    impressao.appendChild(imprimir);
+    painel.appendChild(impressao);
 
     var lista = criar('div', 'qr-rotas__lista');
     lista.id = 'qr-rotas-lista';

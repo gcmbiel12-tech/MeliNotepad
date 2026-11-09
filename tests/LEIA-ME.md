@@ -45,7 +45,7 @@ Os scripts SQL usam transações com `ROLLBACK`; execute apenas no banco local d
 ## O que estes testes NÃO provam
 Câmera real, instalação do PWA, iPhone, sincronização entre aparelhos e o ambiente publicado.
 
-    node tests/e2e/qr-rotas.test.js                   # QR Rotas: agrupamento, seleção por rota/número, recolhimento e layout móvel
+    node tests/e2e/qr-rotas.test.js                   # QR Rotas: agrupamento, seleção por setor/rota/número, impressão e layout móvel
 
 
 ### Sincronização automática Realtime
@@ -53,4 +53,4 @@ Câmera real, instalação do PWA, iPhone, sincronização entre aparelhos e o a
 - tests/supabase-realtime-validation.sql — valida grants, RLS e inclusão da tabela na publicação Realtime após aplicar a migration correspondente.
 - O teste automatizado usa um canal Realtime simulado. Ele não comprova WebSocket remoto nem sincronização entre dois dispositivos.
 
-    node tests/e2e/qr-rotas.test.js                   # QR Rotas: 884 payloads, abas por setor, seleção global/por rota/individual e responsividade
+    node tests/e2e/qr-rotas.test.js                   # QR Rotas: 884 payloads, abas por setor, seleção limitada à aba ativa e cumulativa entre setores, impressão e responsividade

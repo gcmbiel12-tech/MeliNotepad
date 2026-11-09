@@ -942,3 +942,36 @@ Foi criada a primeira camada de interface e seleção visual do QR Rotas. A nave
 
 ### Publicação
 - Alterações mantidas localmente, sem commit ou push. Como os cinco TXT estão em `dados/qr-rotas/originais` e ainda não estão versionados, será necessário incluí-los no Git junto com a implementação para que o módulo carregue os dados no Vercel.
+
+## QR Rotas - geração de impressão local - 09/11/2026
+
+Foi adicionada preparação de impressão a partir da seleção temporária existente. A interface oferece Grade A4, Grande A4 e etiqueta térmica para Zebra ZD411, com tamanhos Pequeno e Médio. O gerador usa a biblioteca QR já carregada pelo projeto e codifica o objeto JSON original de cada registro. A identificação visível usa o assignment completo, removendo o caractere > apenas na apresentação. Não há alteração dos TXT, payloads ou persistência. A impressão Zebra usa inicialmente 50 mm de largura e 30/40 mm de altura; a medida final deve ser validada com a mídia instalada na impressora.
+
+## QR Rotas - geração de impressão local - 09/11/2026
+
+Foi adicionada preparação de impressão a partir da seleção temporária existente. A interface oferece Grade A4, Grande A4 e etiqueta térmica para Zebra ZD411, com tamanhos Pequeno e Médio. O gerador usa a biblioteca QR já carregada pelo projeto e codifica o objeto JSON original de cada registro. A identificação visível usa o assignment completo, removendo o caractere > apenas na apresentação. Não há alteração dos TXT, payloads ou persistência. A impressão Zebra usa inicialmente 50 mm de largura e 30/40 mm de altura; a medida final deve ser validada com a mídia instalada na impressora.
+
+
+## QR Rotas - seleção em massa por setor e validação da impressão - 09/11/2026
+
+### Alterações
+- js/qr-rotas.js: **Selecionar todos os QRs** percorre somente as rotas do setor ativo. Seleções feitas em outros setores permanecem acumuladas; **Limpar seleção** continua global.
+- A impressão oferece Grade A4, Grande A4 e Zebra ZD411, tamanhos Pequeno/Médio, identificação visível pelo assignment sem o marcador inicial > e payload JSON original intacto. O cache estático foi incrementado para v53 para distribuir a alteração do JavaScript.
+- O E2E verifica seleção AM/PM/CPM cumulativa e isolada por aba, além das seis combinações de formato/tamanho, conteúdo do QR, identificação e ausência de título de rota.
+
+### Validação
+- node ode --check js/qr-rotas.js: aprovado.
+- node ode --check tests/e2e/qr-rotas.test.js: aprovado.
+- node ode tests/e2e/qr-rotas.test.js: aprovado (884 payloads, seleção por setor/rota/individual, acumulação entre setores, recolhimento, impressão e layout móvel).
+- `git diff --check`: aprovado; somente avisos de conversão LF/CRLF em arquivos já modificados.
+- Impressão física na Zebra e calibração da mídia não foram testadas. As dimensões configuradas permanecem 50 x 30 mm (Pequeno) e 50 x 40 mm (Médio).
+- Nenhum commit, push ou deploy foi realizado.
+
+
+## QR Rotas - leitura dos arquivos separados por setor - 09/11/2026
+
+- js/qr-rotas.js agora carrega os seis arquivos operacionais diretamente de dados/qr-rotas/: AM, PM, SD, SDE, CHP e CPM.
+- O nome do arquivo é validado contra o setor extraído do assignment. AM1/AM101 continuam normalizados para AM; PM1/PM101 para PM; SDE1 para SDE.
+- Os arquivos originais em dados/qr-rotas/originais/ não foram alterados e deixam de ser consultados pela interface.
+- service-worker.js inclui os seis arquivos operacionais no cache estático e foi atualizado para v54.
+- E2E verifica os totais por arquivo (297, 356, 136, 56, 25 e 14) e mantém os testes de interface/seleção/impressão.

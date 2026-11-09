@@ -1,0 +1,280 @@
+QR Code 10
+Página: 5 de 100
+Conteúdo:
+{"container_id":19133850,"facility_id":"SSC2","assignment":"A1_SDE1"}
+------------------------------------------------
+QR Code 16
+Página: 8 de 100
+Conteúdo:
+{"container_id":19133857,"facility_id":"SSC2","assignment":"A2_SDE1"}
+------------------------------------------------
+QR Code 22
+Página: 11 de 100
+Conteúdo:
+{"container_id":19133864,"facility_id":"SSC2","assignment":"A3_SDE1"}
+------------------------------------------------
+QR Code 28
+Página: 14 de 100
+Conteúdo:
+{"container_id":19133871,"facility_id":"SSC2","assignment":"A4_SDE1"}
+------------------------------------------------
+QR Code 33
+Página: 17 de 100
+Conteúdo:
+{"container_id":19133878,"facility_id":"SSC2","assignment":"A5_SDE1"}
+------------------------------------------------
+QR Code 38
+Página: 19 de 100
+Conteúdo:
+{"container_id":19133885,"facility_id":"SSC2","assignment":"A6_SDE1"}
+------------------------------------------------
+QR Code 43
+Página: 22 de 100
+Conteúdo:
+{"container_id":19133892,"facility_id":"SSC2","assignment":"A7_SDE1"}
+------------------------------------------------
+QR Code 48
+Página: 24 de 100
+Conteúdo:
+{"container_id":19133899,"facility_id":"SSC2","assignment":"A8_SDE1"}
+------------------------------------------------
+QR Code 53
+Página: 27 de 100
+Conteúdo:
+{"container_id":19133906,"facility_id":"SSC2","assignment":"A9_SDE1"}
+------------------------------------------------
+QR Code 58
+Página: 29 de 100
+Conteúdo:
+{"container_id":19133913,"facility_id":"SSC2","assignment":"A10_SDE1"}
+------------------------------------------------
+QR Code 63
+Página: 32 de 100
+Conteúdo:
+{"container_id":19143671,"facility_id":"SSC2","assignment":"A11_SDE1"}
+------------------------------------------------
+QR Code 68
+Página: 34 de 100
+Conteúdo:
+{"container_id":19143664,"facility_id":"SSC2","assignment":"A12_SDE1"}
+------------------------------------------------
+QR Code 72
+Página: 36 de 100
+Conteúdo:
+{"container_id":19261859,"facility_id":"SSC2","assignment":"A13_SDE1"}
+------------------------------------------------
+QR Code 76
+Página: 38 de 100
+Conteúdo:
+{"container_id":19293009,"facility_id":"SSC2","assignment":"A14_SDE1"}
+------------------------------------------------
+QR Code 90
+Página: 45 de 100
+Conteúdo:
+{"container_id":19133920,"facility_id":"SSC2","assignment":"B1_SDE1"}
+------------------------------------------------
+QR Code 96
+Página: 48 de 100
+Conteúdo:
+{"container_id":19133927,"facility_id":"SSC2","assignment":"B2_SDE1"}
+------------------------------------------------
+QR Code 101
+Página: 51 de 100
+Conteúdo:
+{"container_id":19133934,"facility_id":"SSC2","assignment":"B3_SDE1"}
+------------------------------------------------
+QR Code 106
+Página: 53 de 100
+Conteúdo:
+{"container_id":19133941,"facility_id":"SSC2","assignment":"B4_SDE1"}
+------------------------------------------------
+QR Code 111
+Página: 56 de 100
+Conteúdo:
+{"container_id":19133948,"facility_id":"SSC2","assignment":"B5_SDE1"}
+------------------------------------------------
+QR Code 116
+Página: 58 de 100
+Conteúdo:
+{"container_id":19133955,"facility_id":"SSC2","assignment":"B6_SDE1"}
+------------------------------------------------
+QR Code 121
+Página: 61 de 100
+Conteúdo:
+{"container_id":19133962,"facility_id":"SSC2","assignment":"B7_SDE1"}
+------------------------------------------------
+QR Code 126
+Página: 63 de 100
+Conteúdo:
+{"container_id":19133969,"facility_id":"SSC2","assignment":"B8_SDE1"}
+------------------------------------------------
+QR Code 131
+Página: 66 de 100
+Conteúdo:
+{"container_id":19133976,"facility_id":"SSC2","assignment":"B9_SDE1"}
+------------------------------------------------
+QR Code 136
+Página: 68 de 100
+Conteúdo:
+{"container_id":19133983,"facility_id":"SSC2","assignment":"B10_SDE1"}
+------------------------------------------------
+QR Code 141
+Página: 71 de 100
+Conteúdo:
+{"container_id":19134669,"facility_id":"SSC2","assignment":"B11_SDE1"}
+------------------------------------------------
+QR Code 146
+Página: 73 de 100
+Conteúdo:
+{"container_id":19261866,"facility_id":"SSC2","assignment":"B12_SDE1"}
+------------------------------------------------
+QR Code 150
+Página: 75 de 100
+Conteúdo:
+{"container_id":19261852,"facility_id":"SSC2","assignment":"B13_SDE1"}
+------------------------------------------------
+QR Code 154
+Página: 77 de 100
+Conteúdo:
+{"container_id":19293002,"facility_id":"SSC2","assignment":"B14_SDE1"}
+------------------------------------------------
+QR Code 158
+Página: 79 de 100
+Conteúdo:
+{"container_id":75335086,"facility_id":"SSC2","assignment":"B15_SDE1"}
+------------------------------------------------
+QR Code 167
+Página: 84 de 100
+Conteúdo:
+{"container_id":19133990,"facility_id":"SSC2","assignment":"C1_SDE1"}
+------------------------------------------------
+QR Code 172
+Página: 86 de 100
+Conteúdo:
+{"container_id":19133997,"facility_id":"SSC2","assignment":"C2_SDE1"}
+------------------------------------------------
+QR Code 177
+Página: 89 de 100
+Conteúdo:
+{"container_id":19134004,"facility_id":"SSC2","assignment":"C3_SDE1"}
+------------------------------------------------
+QR Code 181
+Página: 91 de 100
+Conteúdo:
+{"container_id":19134011,"facility_id":"SSC2","assignment":"C4_SDE1"}
+------------------------------------------------
+QR Code 185
+Página: 93 de 100
+Conteúdo:
+{"container_id":19134018,"facility_id":"SSC2","assignment":"C5_SDE1"}
+------------------------------------------------
+QR Code 189
+Página: 95 de 100
+Conteúdo:
+{"container_id":19134025,"facility_id":"SSC2","assignment":"C6_SDE1"}
+------------------------------------------------
+QR Code 193
+Página: 97 de 100
+Conteúdo:
+{"container_id":19134032,"facility_id":"SSC2","assignment":"C7_SDE1"}
+------------------------------------------------
+QR Code 197
+Página: 99 de 100
+Conteúdo:
+{"container_id":19134039,"facility_id":"SSC2","assignment":"C8_SDE1"}
+------------------------------------------------
+QR Code 1
+Página: 1 de 100
+Conteúdo:
+{"container_id":19134046,"facility_id":"SSC2","assignment":"C9_SDE1"}
+------------------------------------------------
+QR Code 5
+Página: 3 de 100
+Conteúdo:
+{"container_id":19134053,"facility_id":"SSC2","assignment":"C10_SDE1"}
+------------------------------------------------
+QR Code 28
+Página: 14 de 100
+Conteúdo:
+{"container_id":19134060,"facility_id":"SSC2","assignment":"D1_SDE1"}
+------------------------------------------------
+QR Code 32
+Página: 16 de 100
+Conteúdo:
+{"container_id":19134067,"facility_id":"SSC2","assignment":"D2_SDE1"}
+------------------------------------------------
+QR Code 36
+Página: 18 de 100
+Conteúdo:
+{"container_id":19134074,"facility_id":"SSC2","assignment":"D3_SDE1"}
+------------------------------------------------
+QR Code 40
+Página: 20 de 100
+Conteúdo:
+{"container_id":19134081,"facility_id":"SSC2","assignment":"D4_SDE1"}
+------------------------------------------------
+QR Code 44
+Página: 22 de 100
+Conteúdo:
+{"container_id":19134088,"facility_id":"SSC2","assignment":"D5_SDE1"}
+------------------------------------------------
+QR Code 48
+Página: 24 de 100
+Conteúdo:
+{"container_id":19134095,"facility_id":"SSC2","assignment":"D6_SDE1"}
+------------------------------------------------
+QR Code 52
+Página: 26 de 100
+Conteúdo:
+{"container_id":19134102,"facility_id":"SSC2","assignment":"D7_SDE1"}
+------------------------------------------------
+QR Code 56
+Página: 28 de 100
+Conteúdo:
+{"container_id":19134109,"facility_id":"SSC2","assignment":"D8_SDE1"}
+------------------------------------------------
+QR Code 60
+Página: 30 de 100
+Conteúdo:
+{"container_id":19134116,"facility_id":"SSC2","assignment":"D9_SDE1"}
+------------------------------------------------
+QR Code 64
+Página: 32 de 100
+Conteúdo:
+{"container_id":19134123,"facility_id":"SSC2","assignment":"D10_SDE1"}
+------------------------------------------------
+QR Code 87
+Página: 44 de 100
+Conteúdo:
+{"container_id":51084265,"facility_id":"SSC2","assignment":"F1_SDE1"}
+------------------------------------------------
+QR Code 91
+Página: 46 de 100
+Conteúdo:
+{"container_id":51084258,"facility_id":"SSC2","assignment":"F2_SDE1"}
+------------------------------------------------
+QR Code 140
+Página: 70 de 100
+Conteúdo:
+{"container_id":51084307,"facility_id":"SSC2","assignment":"G1_SDE1"}
+------------------------------------------------
+QR Code 144
+Página: 72 de 100
+Conteúdo:
+{"container_id":51084328,"facility_id":"SSC2","assignment":"G2_SDE1"}
+------------------------------------------------
+QR Code 191
+Página: 96 de 100
+Conteúdo:
+{"container_id":51084279,"facility_id":"SSC2","assignment":"H1_SDE1"}
+------------------------------------------------
+QR Code 195
+Página: 98 de 100
+Conteúdo:
+{"container_id":101712661,"facility_id":"SSC2","assignment":"H2_SDE1"}
+------------------------------------------------
+QR Code 42
+Página: 21 de 100
+Conteúdo:
+{"container_id":51084321,"facility_id":"SSC2","assignment":"I1_SDE1"}
+------------------------------------------------

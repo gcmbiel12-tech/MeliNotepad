@@ -1,0 +1,70 @@
+QR Code 2
+Página: 1 de 100
+Conteúdo:
+{"container_id":101718422,"facility_id":"SSC2","assignment":">A1_CPM"}
+------------------------------------------------
+QR Code 3
+Página: 2 de 100
+Conteúdo:
+{"container_id":101718429,"facility_id":"SSC2","assignment":">A2_CPM"}
+------------------------------------------------
+QR Code 61
+Página: 31 de 42
+Conteúdo:
+{"container_id":88922618,"facility_id":"SSC2","assignment":"X1_CPM"}
+------------------------------------------------
+QR Code 63
+Página: 32 de 42
+Conteúdo:
+{"container_id":88922625,"facility_id":"SSC2","assignment":"X2_CPM"}
+------------------------------------------------
+QR Code 65
+Página: 33 de 42
+Conteúdo:
+{"container_id":90325642,"facility_id":"SSC2","assignment":"X3_CPM"}
+------------------------------------------------
+QR Code 67
+Página: 34 de 42
+Conteúdo:
+{"container_id":101718436,"facility_id":"SSC2","assignment":"X4_CPM"}
+------------------------------------------------
+QR Code 69
+Página: 35 de 42
+Conteúdo:
+{"container_id":88922639,"facility_id":"SSC2","assignment":"Y1_CPM"}
+------------------------------------------------
+QR Code 71
+Página: 36 de 42
+Conteúdo:
+{"container_id":88922632,"facility_id":"SSC2","assignment":"Y2_CPM"}
+------------------------------------------------
+QR Code 73
+Página: 37 de 42
+Conteúdo:
+{"container_id":88922597,"facility_id":"SSC2","assignment":"Y3_CPM"}
+------------------------------------------------
+QR Code 76
+Página: 38 de 42
+Conteúdo:
+{"container_id":88922604,"facility_id":"SSC2","assignment":"Z1_CPM"}
+------------------------------------------------
+QR Code 78
+Página: 39 de 42
+Conteúdo:
+{"container_id":88922653,"facility_id":"SSC2","assignment":"Z2_CPM"}
+------------------------------------------------
+QR Code 80
+Página: 40 de 42
+Conteúdo:
+{"container_id":88922611,"facility_id":"SSC2","assignment":"Z3_CPM"}
+------------------------------------------------
+QR Code 82
+Página: 41 de 42
+Conteúdo:
+{"container_id":88922646,"facility_id":"SSC2","assignment":"Z4_CPM"}
+------------------------------------------------
+QR Code 84
+Página: 42 de 42
+Conteúdo:
+{"container_id":89769513,"facility_id":"SSC2","assignment":"Z5_CPM"}
+------------------------------------------------

@@ -961,6 +961,41 @@ Estado em 08/11/2026: implementação frontend e migration local preparadas; tes
 - Cada aba representa um setor principal: **AM, PM, SD, SDE, CHP e CPM**.
 - A identificação original é preservada no registro do QR. O agrupamento remove somente o sufixo numérico final: AM1/AM101 → AM; PM1/PM101 → PM; SDE1 → SDE. Identificações sem número final permanecem iguais.
 - Dentro do setor, os QR Codes são agrupados por rota e ordenados pela numeração. Se dois códigos tiverem a mesma rota e número, mas identificações originais diferentes, ambos permanecem como registros independentes.
-- A seleção deve funcionar por QR individual, rota inteira e todos os setores. Trocar de aba não pode apagar a seleção.
+- A seleção deve funcionar por QR individual, rota inteira e seleção em massa limitada ao setor/aba ativa. Trocar de aba não pode apagar a seleção já feita; selecionar tudo em outra aba acumula os códigos daquele setor.
 - Os payloads são lidos dos cinco TXT originais em `dados/qr-rotas/originais`. Não gerar nem modificar `container_id`, `facility_id` ou `assignment`.
-- QR Rotas permanece independente do QR Sacas. Persistência, impressão e sincronização não fazem parte desta etapa.
+- QR Rotas permanece independente do QR Sacas. Persistência e sincronização não fazem parte desta etapa; a impressão foi implementada posteriormente e está documentada abaixo.
+
+## QR Rotas - impressão inicial - 09/11/2026
+
+- A impressão utiliza exclusivamente os QR Codes selecionados, inclusive entre setores diferentes, sem modificar a seleção.
+- Formatos: Grade A4, Grande A4 e etiqueta térmica para Zebra ZD411.
+- Cada etiqueta mostra somente o assignment original como identificação visível (removendo apenas o marcador inicial > da apresentação). Não imprimir título de rota ou setor.
+- Tamanhos disponíveis: Pequeno e Médio.
+- O conteúdo codificado no QR permanece o payload JSON original (container_id, facility_id e assignment); a identificação impressa não substitui nem reescreve o payload.
+- A etiqueta Zebra foi dimensionada inicialmente para 50 mm de largura, abaixo da largura máxima de impressão de 56 mm do modelo ZD411 em 203 dpi. A altura inicial é 30 mm (Pequeno) ou 40 mm (Médio); confirmar com a etiqueta física e calibragem da impressora antes do uso operacional.
+- A4 Grade e Grande usam impressão pelo navegador; a impressora e o diálogo do sistema operacional continuam responsáveis pela escala e configuração final.
+
+## QR Rotas - impressão inicial - 09/11/2026
+
+- A impressão utiliza exclusivamente os QR Codes selecionados, inclusive entre setores diferentes, sem modificar a seleção.
+- Formatos: Grade A4, Grande A4 e etiqueta térmica para Zebra ZD411.
+- Cada etiqueta mostra somente o assignment original como identificação visível (removendo apenas o marcador inicial > da apresentação). Não imprimir título de rota ou setor.
+- Tamanhos disponíveis: Pequeno e Médio.
+- O conteúdo codificado no QR permanece o payload JSON original (container_id, facility_id e assignment); a identificação impressa não substitui nem reescreve o payload.
+- A etiqueta Zebra foi dimensionada inicialmente para 50 mm de largura, abaixo da largura máxima de impressão de 56 mm do modelo ZD411 em 203 dpi. A altura inicial é 30 mm (Pequeno) ou 40 mm (Médio); confirmar com a etiqueta física e calibragem da impressora antes do uso operacional.
+- A4 Grade e Grande usam impressão pelo navegador; a impressora e o diálogo do sistema operacional continuam responsáveis pela escala e configuração final.
+
+
+## QR Rotas - seleção em massa por setor - 09/11/2026
+
+- O botão **Selecionar todos os QRs** considera somente os QR Codes pertencentes à aba/setor ativo. Não seleciona setores que não estão abertos.
+- A seleção é cumulativa entre abas: ao trocar de setor e acionar novamente, os QR Codes daquele setor são adicionados sem remover os anteriores.
+- **Limpar seleção** continua limpando todos os setores. A seleção por rota e por QR individual permanece inalterada.
+- O cache estático do service worker foi incrementado para v53 para distribuir a atualização.
+
+
+## QR Rotas - arquivos operacionais por setor - 09/11/2026
+
+- O carregamento operacional utiliza dados/qr-rotas/AM.txt, PM.txt, SD.txt, SDE.txt, CHP.txt e CPM.txt, cada arquivo alimentando sua aba correspondente.
+- O parser valida se a identificação interna de cada QR corresponde ao setor indicado pelo nome do arquivo. Divergências interrompem o carregamento com mensagem explícita, evitando misturar turnos/setores.
+- Os TXT em dados/qr-rotas/originais/ permanecem preservados como fonte original/arquivo histórico; não são mais a origem usada pela tela.

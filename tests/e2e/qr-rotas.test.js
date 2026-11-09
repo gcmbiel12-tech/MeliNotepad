@@ -20,6 +20,28 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8743') + '/index.html';
     assert.equal(await page.locator('#qr-rotas-app').isVisible(), true, 'a aba QR Rotas deve abrir');
     assert.equal(await page.locator('#qr-sacas-app').isVisible(), false, 'QR Sacas deve ficar oculto sem ser recriado');
 
+    const arquivosPorSetor = await page.evaluate(async () => {
+      const nomes = ['AM.txt', 'PM.txt', 'SD.txt', 'SDE.txt', 'CHP.txt', 'CPM.txt'];
+      const arquivos = {};
+      await Promise.all(nomes.map(async nome => {
+        const resposta = await fetch('./dados/qr-rotas/' + nome);
+        if (!resposta.ok) throw new Error('Arquivo de setor não carregado: ' + nome);
+        arquivos[nome] = await resposta.text();
+      }));
+      const resultado = window.MeliNotepad.QRRotas.parsearPayloads(arquivos);
+      return resultado.registros.reduce((totais, registro) => {
+        totais[registro.arquivo] = (totais[registro.arquivo] || 0) + 1;
+        return totais;
+      }, {});
+    });
+    assert.deepEqual(arquivosPorSetor, {
+      'AM.txt': 297,
+      'PM.txt': 356,
+      'SD.txt': 136,
+      'SDE.txt': 56,
+      'CHP.txt': 25,
+      'CPM.txt': 14
+    }, 'cada arquivo deve alimentar somente a aba do setor correspondente');
     await page.locator('#qr-rotas-aba-AM').waitFor({ state: 'visible' });
     const totais = {
       AM: 297,
@@ -67,11 +89,58 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8743') + '/index.html';
     assert.equal(await page.locator('#qr-rotas-resumo').innerText(), (quantidadeRotaA - 1) + ' de 884 QR Codes selecionados', 'a seleção deve ser preservada ao trocar de setor');
 
     await page.getByRole('button', { name: 'Selecionar todos os QRs' }).click();
-    assert.equal(await page.locator('#qr-rotas-resumo').innerText(), '884 de 884 QR Codes selecionados', 'selecionar tudo deve incluir todos os setores');
+    assert.equal(await page.locator('#qr-rotas-resumo').innerText(), (quantidadeRotaA - 1 + 356) + ' de 884 QR Codes selecionados', 'selecionar tudo na aba PM deve incluir somente PM e preservar a seleção anterior de AM');
+
+    await page.locator('#qr-rotas-aba-AM').click();
+    await page.getByRole('button', { name: 'Selecionar todos os QRs' }).click();
+    assert.equal(await page.locator('#qr-rotas-resumo').innerText(), (297 + 356) + ' de 884 QR Codes selecionados', 'selecionar tudo em AM deve acumular AM com PM sem incluir os demais setores');
+
+    await page.locator('#qr-rotas-aba-CPM').click();
+    await page.getByRole('button', { name: 'Selecionar todos os QRs' }).click();
+    assert.equal(await page.locator('#qr-rotas-resumo').innerText(), (297 + 356 + 14) + ' de 884 QR Codes selecionados', 'selecionar tudo em outra aba deve acumular somente o setor ativo');
+
     await page.locator('#qr-rotas-limpar').click();
     assert.equal(await page.locator('#qr-rotas-resumo').innerText(), '0 de 884 QR Codes selecionados');
 
     await page.locator('#qr-rotas-aba-AM').click();
+    await page.locator('#qr-rotas-aba-AM').click();
+    const assignmentOriginal = (await page.locator('.qr-rotas__numero').first().getAttribute('title')).split(' · ')[0];
+    const identificacaoImpressao = assignmentOriginal.replace(/^>/, '');
+    await page.locator('.qr-rotas__numero').first().click();
+    await page.evaluate(() => {
+      window.__qrRotasPrintHtml = '';
+      window.open = () => ({
+        document: {
+          open() {},
+          write(html) { window.__qrRotasPrintHtml = html; },
+          close() {}
+        },
+        close() {}
+      });
+      let fakeNow = 10000;
+      Date.now = () => { fakeNow += 2000; return fakeNow; };
+    });
+    const configuracoesImpressao = [
+      ['grade', 'pequeno', /repeat\(4,48mm\)/, /width:27mm;height:27mm/],
+      ['grade', 'medio', /repeat\(3,64mm\)/, /width:43mm;height:43mm/],
+      ['grande', 'pequeno', /width:105mm;height:105mm/],
+      ['grande', 'medio', /width:145mm;height:145mm/],
+      ['zebra', 'pequeno', /size:50mm 30mm/, /width:19mm;height:19mm/],
+      ['zebra', 'medio', /size:50mm 40mm/, /width:27mm;height:27mm/]
+    ];
+    for (const [formato, tamanho, regraFormato, regraQr] of configuracoesImpressao) {
+      await page.locator('#qr-rotas-formato').selectOption(formato);
+      await page.locator('#qr-rotas-tamanho').selectOption(tamanho);
+      await page.locator('#qr-rotas-imprimir').click();
+      const htmlImpressao = await page.evaluate(() => window.__qrRotasPrintHtml);
+      assert.match(htmlImpressao, /<svg/, 'a impressão deve gerar o QR Code original');
+      assert.ok(htmlImpressao.includes(identificacaoImpressao), 'a identificação completa deve aparecer sem o prefixo visual >');
+      assert.doesNotMatch(htmlImpressao, /class="rota"|>ROTA</, 'não deve imprimir título de rota');
+      assert.match(htmlImpressao, regraFormato, 'formato e dimensões da folha devem corresponder à opção');
+      if (regraQr) assert.match(htmlImpressao, regraQr, 'tamanho do QR deve corresponder à opção');
+    }
+    assert.equal(await page.locator('#qr-rotas-resumo').innerText(), '1 de 884 QR Codes selecionados', 'imprimir não deve alterar a seleção');
+    await page.locator('#qr-rotas-limpar').click();
     const rotaExpandir = page.locator('.qr-rotas__card').first();
     await rotaExpandir.locator('.nex-rota-toggle').click();
     assert.equal(await rotaExpandir.locator('.qr-rotas__conteudo').isVisible(), false, 'o conteúdo da rota deve recolher');
@@ -103,7 +172,7 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8743') + '/index.html';
     await mobile.close();
 
     assert.deepEqual(errors, [], 'não devem ocorrer erros JavaScript');
-    console.log('E2E QR Rotas aprovado: 884 payloads, agrupamento AM/PM/SD/SDE/CHP/CPM, seleção global/por rota/individual, troca de setor, recolhimento e layout móvel.');
+    console.log('E2E QR Rotas aprovado: 884 payloads, agrupamento AM/PM/SD/SDE/CHP/CPM, seleção por setor/rota/individual, acumulação entre setores, troca de setor, recolhimento, impressão e layout móvel.');
   } finally {
     await browser.close();
   }
