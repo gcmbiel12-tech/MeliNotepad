@@ -457,7 +457,6 @@
       linhas.push('Saída: ' + U.formatarDataHoraOperacional(i.saidaAt));
       linhas.push('Retorno previsto: ' + U.formatarDataHoraOperacional(i.retornoPrevistoAt));
       if (i.status === 'encerrado') linhas.push('Retorno real: ' + U.formatarDataHoraOperacional(i.retornoRealAt));
-      linhas.push('Duração prevista: ' + i.duracaoPrevistaMin + ' min · Decorrido: ' + av.minutos + ' min');
       linhas.push('Situação: ' + situacao);
     });
     if (!intervalos.length) linhas.push('Nenhum registro encontrado.');
