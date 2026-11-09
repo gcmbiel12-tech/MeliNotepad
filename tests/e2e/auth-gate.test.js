@@ -18,11 +18,13 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote) {
     };
     window.__authRequests = [];
     window.__uploadedPhotos = [];
-    window.__snapshots = JSON.parse(sessionStorage.getItem('__authSnapshots') || 'null') || window.__authTestConfig.seedRemote || {
+    const snapshotsPadrao = {
       nex: { version: 0, payload: null, updatedAt: null },
       xpt: { version: 0, payload: null, updatedAt: null },
-      intervalos: { version: 0, payload: null, updatedAt: null }
+      intervalos: { version: 0, payload: null, updatedAt: null },
+      'qr-sacas': { version: 0, payload: null, updatedAt: null }
     };
+    window.__snapshots = JSON.parse(sessionStorage.getItem('__authSnapshots') || 'null') || Object.assign(snapshotsPadrao, window.__authTestConfig.seedRemote || {});
     sessionStorage.setItem('__authSnapshots', JSON.stringify(window.__snapshots));
     if (window.__authTestConfig.seedLocal && !sessionStorage.getItem('__authSeeded')) {
       Object.keys(window.__authTestConfig.seedLocal).forEach(key => {
@@ -45,6 +47,14 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote) {
       if (url.includes('/storage/v1/object/authenticated/xpt-fotos/')) {
         return new Response(new Blob(['foto-remota'], { type: 'image/jpeg' }), { status: 200, headers: { 'Content-Type': 'image/jpeg' } });
       }
+      if (url.endsWith('/functions/v1/shared-login')) {
+        return json({
+          access_token: 'shared-access-test',
+          refresh_token: 'shared-refresh-test',
+          expires_in: 3600,
+          user: { id: 'shared-auth-user-test' }
+        });
+      }
       if (url.includes('/auth/v1/token?grant_type=password')) {
         return json({
           access_token: 'access-test',
@@ -54,6 +64,9 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote) {
         });
       }
       if (url.endsWith('/rest/v1/rpc/get_my_employee_context')) {
+        if (opt.headers && opt.headers.Authorization === 'Bearer shared-access-test') {
+          return json({ authorized: true, employeeId: null, employeeCode: 'COMPARTILHADO', fullName: 'Acesso compartilhado', role: 'operator', isPrimaryAdmin: false, sharedAccess: true });
+        }
         return json(isAuthorized
           ? { authorized: true, employeeId: 'employee-1', employeeCode: '0000123', fullName: 'Funcionário Teste', role: role || 'operator', isPrimaryAdmin: role === 'administrator' }
           : { authorized: false, message: 'Acesso ainda não habilitado. Solicite acesso ao administrador.' });
@@ -275,7 +288,75 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote) {
       await context.close();
     }
 
-    console.log('PASS auth E2E: bloqueio, acesso, sync por módulo, conflito, backup, upload de foto XPT, logout e revisão administrativa.');
+    {
+      const qrLocal = {
+        versao: 1,
+        rotas: [{ id: 'rota-qr-sync', nome: 'L1', sacas: [{ id: 'saca-qr-sync', numero: '1', payload: { container_id: 5938633, facility_id: 'SSC2', assignment: '1' } }] }]
+      };
+      const { context, page, errors } = await novaPagina(browser, true, 'operator', { melinotepad_qr_sacas_v1: qrLocal });
+      await page.locator('#auth-login-email').fill('funcionario@example.com');
+      await page.locator('#auth-login-password').fill('senha-de-teste');
+      await page.locator('#auth-login-form button[type="submit"]').click();
+      await page.locator('#auth-header').waitFor({ state: 'visible' });
+      await page.locator('#auth-sync-toggle').click();
+      await page.locator('#auth-sync-list .auth-sync-item').nth(3).waitFor({ state: 'visible' });
+      assert.match(await page.locator('#auth-sync-list .auth-sync-item').nth(3).innerText(), /Há dados locais, mas ainda não existe snapshot na nuvem/);
+      await page.locator('#auth-sync-list .auth-sync-item').nth(3).getByRole('button', { name: 'Enviar dados locais' }).click();
+      await page.waitForFunction(() => window.__snapshots['qr-sacas'].version === 1);
+      const salvo = await page.evaluate(() => window.__snapshots['qr-sacas'].payload);
+      assert.equal(salvo.rotas[0].nome, 'L1');
+      assert.equal(salvo.rotas[0].sacas[0].payload.container_id, 5938633);
+      assert.deepStrictEqual(errors, [], 'sincronizacao inicial de QR Sacas nao gera erros JavaScript');
+      await context.close();
+    }
+    {
+      const localNex = {
+        versao: 1,
+        currentSession: null,
+        history: [{ id: 'historico-antigo', startTime: '2026-10-26T10:00:00.000Z', endTime: '2026-10-26T11:00:00.000Z', status: 'finalizada', sacas: 1, pacotes: 2, occurrences: [] }]
+      };
+      const { context, page, errors } = await novaPagina(browser, true, 'operator', { melinotepad_data_v1: localNex });
+      page.on('dialog', dialog => dialog.accept());
+      await page.locator('#auth-login-email').fill('funcionario@example.com');
+      await page.locator('#auth-login-password').fill('senha-de-teste');
+      await page.locator('#auth-login-form button[type="submit"]').click();
+      await page.locator('#auth-header').waitFor({ state: 'visible' });
+      await page.locator('#auth-sync-toggle').click();
+      await page.locator('#auth-sync-list .auth-sync-item').first().waitFor({ state: 'visible' });
+      const reload = page.waitForNavigation({ waitUntil: 'domcontentloaded' });
+      await page.locator('#auth-sync-list .auth-sync-item').first().getByRole('button', { name: 'Iniciar vazio na nuvem' }).click();
+      await reload;
+      await page.locator('#auth-header').waitFor({ state: 'visible' });
+      const result = await page.evaluate(() => {
+        const key = Object.keys(localStorage).find(k => k.startsWith('melinotepad_sync_backup_nex_'));
+        return {
+          local: JSON.parse(localStorage.getItem('melinotepad_data_v1')),
+          remote: window.__snapshots.nex,
+          backup: key ? JSON.parse(localStorage.getItem(key)) : null
+        };
+      });
+      assert.equal(result.remote.version, 1, 'a nuvem recebe o primeiro snapshot vazio');
+      assert.deepStrictEqual(result.remote.payload.history, [], 'o historico antigo nao e enviado');
+      assert.deepStrictEqual(result.local.history, [], 'o modulo local tambem inicia vazio');
+      assert.equal(result.backup.dados.history[0].id, 'historico-antigo', 'os dados antigos ficam preservados no backup local');
+      assert.deepStrictEqual(errors, [], 'iniciar vazio na nuvem nao gera erros JavaScript');
+      await context.close();
+    }
+    {
+      const { context, page, errors } = await novaPagina(browser, true);
+      await page.locator('#auth-shared-password').fill('senha-compartilhada-e2e');
+      await page.locator('#auth-shared-form button[type="submit"]').click();
+      await page.locator('#auth-header').waitFor({ state: 'visible' });
+      const calls = await page.evaluate(() => window.__authRequests);
+      assert.match(await page.locator('#auth-user-label').innerText(), /Acesso compartilhado.*COMPARTILHADO/);
+      const sharedCall = calls.find(x => x.url.endsWith('/functions/v1/shared-login'));
+      assert.ok(sharedCall, 'login compartilhado chama a Edge Function');
+      assert.equal(JSON.parse(sharedCall.body).password, 'senha-compartilhada-e2e');
+      assert.equal(await page.evaluate(() => sessionStorage.getItem('melinotepad_auth_session_v1').includes('senha-compartilhada-e2e')), false, 'senha compartilhada não fica armazenada na sessão');
+      assert.deepStrictEqual(errors, [], 'login compartilhado não gera erros JavaScript');
+      await context.close();
+    }
+    console.log('PASS auth E2E: bloqueio, login individual e compartilhado, sync por módulo, início vazio na nuvem, conflito, backup, upload de foto XPT, logout e revisão administrativa.');
   } finally {
     await browser.close();
   }

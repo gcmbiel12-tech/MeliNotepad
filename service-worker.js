@@ -6,14 +6,14 @@
  * IMPORTANTE: este cache guarda apenas a casca estática do aplicativo
  * (HTML, CSS, JS, manifesto, ícones). Nenhum dado operacional (sessões,
  * ocorrências ou snapshots remotos) é armazenado por este service worker.
- * O estado local continua no LocalStorage; quando habilitada, a sincronização
- * fala diretamente com as RPCs do Supabase pela página.
+ * O estado local continua no LocalStorage; a página usa RPCs e Supabase Realtime
+ * para enviar alterações e receber notificações dos snapshots compartilhados.
  *
  * Para atualizar o cache depois de alterar os arquivos do projeto,
  * incremente CACHE_VERSION abaixo. Veja o README para o passo a passo.
  */
 
-var CACHE_VERSION = 'v49';
+var CACHE_VERSION = 'v51';
 var CACHE_NAME = 'melinotepad-estatico-' + CACHE_VERSION;
 
 var ARQUIVOS_ESSENCIAIS = [
@@ -23,8 +23,10 @@ var ARQUIVOS_ESSENCIAIS = [
   './css/modulos.css',
   './css/auth.css',
   './css/qr-sacas.css',
+  './css/qr-rotas.css',
   './js/supabase-config.js',
   './js/supabase-auth.js',
+  './js/vendor/supabase-js-2.119.0.js',
   './js/supabase-sync.js',
   './js/auth-ui.js',
   './js/save-status.js',
@@ -44,6 +46,12 @@ var ARQUIVOS_ESSENCIAIS = [
   './js/modulo-store.js',
   './js/qr-sacas-regras.js',
   './js/qr-sacas.js',
+  './js/qr-rotas.js',
+  './dados/qr-rotas/originais/QRops1-100.txt',
+  './dados/qr-rotas/originais/QRops101-200.txt',
+  './dados/qr-rotas/originais/QRops201-300.txt',
+  './dados/qr-rotas/originais/QROps301-400.txt',
+  './dados/qr-rotas/originais/QRops401.txt',
   './js/shell.js',
   './js/telas-iniciais.js',
   './js/tradutor.js',
@@ -68,7 +76,7 @@ self.addEventListener('install', function (evento) {
       // cache, nem o próprio index.html). Assim, uma falha isolada não
       // derruba o cache offline inteiro.
       return Promise.all(ARQUIVOS_ESSENCIAIS.map(function (caminho) {
-        return cache.add(caminho).catch(function (erro) {
+        return cache.add(new Request(caminho, { cache: 'reload' })).catch(function (erro) {
           console.warn('[service-worker] Falha ao cachear "' + caminho + '":', erro);
         });
       }));

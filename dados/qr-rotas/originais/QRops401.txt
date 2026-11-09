@@ -1,0 +1,508 @@
+QR Ops - Resultados extraídos do PDF
+Arquivo: QRRota401.pdf
+Total de QR Codes: 84
+
+QR Code 1
+Página: 1 de 42
+Conteúdo:
+{"container_id":11489780,"facility_id":"SSC2","assignment":"S5_AM1"}
+------------------------------------------------
+
+QR Code 2
+Página: 1 de 42
+Conteúdo:
+{"container_id":10748942,"facility_id":"SSC2","assignment":"S5_PM1"}
+------------------------------------------------
+
+QR Code 3
+Página: 2 de 42
+Conteúdo:
+{"container_id":11489752,"facility_id":"SSC2","assignment":"S6_AM1"}
+------------------------------------------------
+
+QR Code 4
+Página: 2 de 42
+Conteúdo:
+{"container_id":10748949,"facility_id":"SSC2","assignment":"S6_PM1"}
+------------------------------------------------
+
+QR Code 5
+Página: 3 de 42
+Conteúdo:
+{"container_id":11489899,"facility_id":"SSC2","assignment":"S7_AM1"}
+------------------------------------------------
+
+QR Code 6
+Página: 3 de 42
+Conteúdo:
+{"container_id":10748963,"facility_id":"SSC2","assignment":"S7_PM1"}
+------------------------------------------------
+
+QR Code 7
+Página: 4 de 42
+Conteúdo:
+{"container_id":11489843,"facility_id":"SSC2","assignment":"S8_AM1"}
+------------------------------------------------
+
+QR Code 8
+Página: 4 de 42
+Conteúdo:
+{"container_id":10748970,"facility_id":"SSC2","assignment":"S8_PM1"}
+------------------------------------------------
+
+QR Code 9
+Página: 5 de 42
+Conteúdo:
+{"container_id":11489808,"facility_id":"SSC2","assignment":"S9_AM1"}
+------------------------------------------------
+
+QR Code 10
+Página: 5 de 42
+Conteúdo:
+{"container_id":10748984,"facility_id":"SSC2","assignment":"S9_PM1"}
+------------------------------------------------
+
+QR Code 11
+Página: 6 de 42
+Conteúdo:
+{"container_id":11489969,"facility_id":"SSC2","assignment":"S10_AM1"}
+------------------------------------------------
+
+QR Code 12
+Página: 6 de 42
+Conteúdo:
+{"container_id":10748991,"facility_id":"SSC2","assignment":"S10_PM1"}
+------------------------------------------------
+
+QR Code 13
+Página: 7 de 42
+Conteúdo:
+{"container_id":11490067,"facility_id":"SSC2","assignment":"S11_AM1"}
+------------------------------------------------
+
+QR Code 14
+Página: 7 de 42
+Conteúdo:
+{"container_id":10749005,"facility_id":"SSC2","assignment":"S11_PM1"}
+------------------------------------------------
+
+QR Code 15
+Página: 8 de 42
+Conteúdo:
+{"container_id":11490074,"facility_id":"SSC2","assignment":"S12_AM1"}
+------------------------------------------------
+
+QR Code 16
+Página: 8 de 42
+Conteúdo:
+{"container_id":10749033,"facility_id":"SSC2","assignment":"S12_PM1"}
+------------------------------------------------
+
+QR Code 17
+Página: 9 de 42
+Conteúdo:
+{"container_id":11616123,"facility_id":"SSC2","assignment":"S13_AM1"}
+------------------------------------------------
+
+QR Code 18
+Página: 9 de 42
+Conteúdo:
+{"container_id":10749040,"facility_id":"SSC2","assignment":"S13_PM1"}
+------------------------------------------------
+
+QR Code 19
+Página: 10 de 42
+Conteúdo:
+{"container_id":11790213,"facility_id":"SSC2","assignment":"S14_AM1"}
+------------------------------------------------
+
+QR Code 20
+Página: 10 de 42
+Conteúdo:
+{"container_id":10749054,"facility_id":"SSC2","assignment":"S14_PM1"}
+------------------------------------------------
+
+QR Code 21
+Página: 11 de 42
+Conteúdo:
+{"container_id":11790220,"facility_id":"SSC2","assignment":"S15_AM1"}
+------------------------------------------------
+
+QR Code 22
+Página: 11 de 42
+Conteúdo:
+{"container_id":10749061,"facility_id":"SSC2","assignment":"S15_PM1"}
+------------------------------------------------
+
+QR Code 23
+Página: 12 de 42
+Conteúdo:
+{"container_id":11790227,"facility_id":"SSC2","assignment":"S16_AM1"}
+------------------------------------------------
+
+QR Code 24
+Página: 12 de 42
+Conteúdo:
+{"container_id":10749075,"facility_id":"SSC2","assignment":"S16_PM1"}
+------------------------------------------------
+
+QR Code 25
+Página: 13 de 42
+Conteúdo:
+{"container_id":10749082,"facility_id":"SSC2","assignment":"S17_PM1"}
+------------------------------------------------
+
+QR Code 26
+Página: 13 de 42
+Conteúdo:
+{"container_id":10749096,"facility_id":"SSC2","assignment":"S18_PM1"}
+------------------------------------------------
+
+QR Code 27
+Página: 14 de 42
+Conteúdo:
+{"container_id":10749103,"facility_id":"SSC2","assignment":"S19_PM1"}
+------------------------------------------------
+
+QR Code 28
+Página: 14 de 42
+Conteúdo:
+{"container_id":10749117,"facility_id":"SSC2","assignment":"S20_PM1"}
+------------------------------------------------
+
+QR Code 29
+Página: 15 de 42
+Conteúdo:
+{"container_id":11441333,"facility_id":"SSC2","assignment":"T1_AM1"}
+------------------------------------------------
+
+QR Code 30
+Página: 15 de 42
+Conteúdo:
+{"container_id":7848247,"facility_id":"SSC2","assignment":"T1_PM1"}
+------------------------------------------------
+
+QR Code 31
+Página: 16 de 42
+Conteúdo:
+{"container_id":10749355,"facility_id":"SSC2","assignment":"T2_PM1"}
+------------------------------------------------
+
+QR Code 32
+Página: 16 de 42
+Conteúdo:
+{"container_id":11539830,"facility_id":"SSC2","assignment":"T3_PM1"}
+------------------------------------------------
+
+QR Code 33
+Página: 17 de 42
+Conteúdo:
+{"container_id":10749348,"facility_id":"SSC2","assignment":"T4_PM1"}
+------------------------------------------------
+
+QR Code 34
+Página: 17 de 42
+Conteúdo:
+{"container_id":10749334,"facility_id":"SSC2","assignment":"T5_PM1"}
+------------------------------------------------
+
+QR Code 35
+Página: 18 de 42
+Conteúdo:
+{"container_id":10749320,"facility_id":"SSC2","assignment":"T6_PM1"}
+------------------------------------------------
+
+QR Code 36
+Página: 18 de 42
+Conteúdo:
+{"container_id":10749264,"facility_id":"SSC2","assignment":"T7_PM1"}
+------------------------------------------------
+
+QR Code 37
+Página: 19 de 42
+Conteúdo:
+{"container_id":10749257,"facility_id":"SSC2","assignment":"T8_PM1"}
+------------------------------------------------
+
+QR Code 38
+Página: 19 de 42
+Conteúdo:
+{"container_id":10749250,"facility_id":"SSC2","assignment":"T9_PM1"}
+------------------------------------------------
+
+QR Code 39
+Página: 20 de 42
+Conteúdo:
+{"container_id":10749243,"facility_id":"SSC2","assignment":"T10_PM1"}
+------------------------------------------------
+
+QR Code 40
+Página: 20 de 42
+Conteúdo:
+{"container_id":10749236,"facility_id":"SSC2","assignment":"T11_PM1"}
+------------------------------------------------
+
+QR Code 41
+Página: 21 de 42
+Conteúdo:
+{"container_id":10749229,"facility_id":"SSC2","assignment":"T12_PM1"}
+------------------------------------------------
+
+QR Code 42
+Página: 21 de 42
+Conteúdo:
+{"container_id":90333811,"facility_id":"SSC2","assignment":"V1_PM101"}
+------------------------------------------------
+
+QR Code 43
+Página: 22 de 42
+Conteúdo:
+{"container_id":90333804,"facility_id":"SSC2","assignment":"V2_PM101"}
+------------------------------------------------
+
+QR Code 44
+Página: 22 de 42
+Conteúdo:
+{"container_id":90333790,"facility_id":"SSC2","assignment":"V3_PM101"}
+------------------------------------------------
+
+QR Code 45
+Página: 23 de 42
+Conteúdo:
+{"container_id":90333797,"facility_id":"SSC2","assignment":"V4_PM101"}
+------------------------------------------------
+
+QR Code 46
+Página: 23 de 42
+Conteúdo:
+{"container_id":90333776,"facility_id":"SSC2","assignment":"V5_PM101"}
+------------------------------------------------
+
+QR Code 47
+Página: 24 de 42
+Conteúdo:
+{"container_id":90333783,"facility_id":"SSC2","assignment":"V6_PM101"}
+------------------------------------------------
+
+QR Code 48
+Página: 24 de 42
+Conteúdo:
+{"container_id":90333769,"facility_id":"SSC2","assignment":"V7_PM101"}
+------------------------------------------------
+
+QR Code 49
+Página: 25 de 42
+Conteúdo:
+{"container_id":91851362,"facility_id":"SSC2","assignment":"V8_PM101"}
+------------------------------------------------
+
+QR Code 50
+Página: 25 de 42
+Conteúdo:
+{"container_id":91851313,"facility_id":"SSC2","assignment":"V9_PM101"}
+------------------------------------------------
+
+QR Code 51
+Página: 26 de 42
+Conteúdo:
+{"container_id":91851355,"facility_id":"SSC2","assignment":"W1_PM101"}
+------------------------------------------------
+
+QR Code 52
+Página: 26 de 42
+Conteúdo:
+{"container_id":91851327,"facility_id":"SSC2","assignment":"W2_PM101"}
+------------------------------------------------
+
+QR Code 53
+Página: 27 de 42
+Conteúdo:
+{"container_id":91851341,"facility_id":"SSC2","assignment":"W3_PM101"}
+------------------------------------------------
+
+QR Code 54
+Página: 27 de 42
+Conteúdo:
+{"container_id":91851334,"facility_id":"SSC2","assignment":"W4_PM101"}
+------------------------------------------------
+
+QR Code 55
+Página: 28 de 42
+Conteúdo:
+{"container_id":91851306,"facility_id":"SSC2","assignment":"W5_PM101"}
+------------------------------------------------
+
+QR Code 56
+Página: 28 de 42
+Conteúdo:
+{"container_id":91851376,"facility_id":"SSC2","assignment":"W6_PM101"}
+------------------------------------------------
+
+QR Code 57
+Página: 29 de 42
+Conteúdo:
+{"container_id":91851320,"facility_id":"SSC2","assignment":"W7_PM101"}
+------------------------------------------------
+
+QR Code 58
+Página: 29 de 42
+Conteúdo:
+{"container_id":91851348,"facility_id":"SSC2","assignment":"W8_PM101"}
+------------------------------------------------
+
+QR Code 59
+Página: 30 de 42
+Conteúdo:
+{"container_id":91851369,"facility_id":"SSC2","assignment":"W9_PM101"}
+------------------------------------------------
+
+QR Code 60
+Página: 30 de 42
+Conteúdo:
+{"container_id":14277383,"facility_id":"SSC2","assignment":"X1_CHP"}
+------------------------------------------------
+
+QR Code 61
+Página: 31 de 42
+Conteúdo:
+{"container_id":88922618,"facility_id":"SSC2","assignment":"X1_CPM"}
+------------------------------------------------
+
+QR Code 62
+Página: 31 de 42
+Conteúdo:
+{"container_id":14277390,"facility_id":"SSC2","assignment":"X2_CHP"}
+------------------------------------------------
+
+QR Code 63
+Página: 32 de 42
+Conteúdo:
+{"container_id":88922625,"facility_id":"SSC2","assignment":"X2_CPM"}
+------------------------------------------------
+
+QR Code 64
+Página: 32 de 42
+Conteúdo:
+{"container_id":14277397,"facility_id":"SSC2","assignment":"X3_CHP"}
+------------------------------------------------
+
+QR Code 65
+Página: 33 de 42
+Conteúdo:
+{"container_id":90325642,"facility_id":"SSC2","assignment":"X3_CPM"}
+------------------------------------------------
+
+QR Code 66
+Página: 33 de 42
+Conteúdo:
+{"container_id":14277404,"facility_id":"SSC2","assignment":"X4_CHP"}
+------------------------------------------------
+
+QR Code 67
+Página: 34 de 42
+Conteúdo:
+{"container_id":101718436,"facility_id":"SSC2","assignment":"X4_CPM"}
+------------------------------------------------
+
+QR Code 68
+Página: 34 de 42
+Conteúdo:
+{"container_id":14287960,"facility_id":"SSC2","assignment":"Y1_CHP"}
+------------------------------------------------
+
+QR Code 69
+Página: 35 de 42
+Conteúdo:
+{"container_id":88922639,"facility_id":"SSC2","assignment":"Y1_CPM"}
+------------------------------------------------
+
+QR Code 70
+Página: 35 de 42
+Conteúdo:
+{"container_id":14287953,"facility_id":"SSC2","assignment":"Y2_CHP"}
+------------------------------------------------
+
+QR Code 71
+Página: 36 de 42
+Conteúdo:
+{"container_id":88922632,"facility_id":"SSC2","assignment":"Y2_CPM"}
+------------------------------------------------
+
+QR Code 72
+Página: 36 de 42
+Conteúdo:
+{"container_id":14287967,"facility_id":"SSC2","assignment":"Y3_CHP"}
+------------------------------------------------
+
+QR Code 73
+Página: 37 de 42
+Conteúdo:
+{"container_id":88922597,"facility_id":"SSC2","assignment":"Y3_CPM"}
+------------------------------------------------
+
+QR Code 74
+Página: 37 de 42
+Conteúdo:
+{"container_id":14443122,"facility_id":"SSC2","assignment":"Y4_CHP"}
+------------------------------------------------
+
+QR Code 75
+Página: 38 de 42
+Conteúdo:
+{"container_id":14277313,"facility_id":"SSC2","assignment":"Z1_CHP"}
+------------------------------------------------
+
+QR Code 76
+Página: 38 de 42
+Conteúdo:
+{"container_id":88922604,"facility_id":"SSC2","assignment":"Z1_CPM"}
+------------------------------------------------
+
+QR Code 77
+Página: 39 de 42
+Conteúdo:
+{"container_id":14277320,"facility_id":"SSC2","assignment":"Z2_CHP"}
+------------------------------------------------
+
+QR Code 78
+Página: 39 de 42
+Conteúdo:
+{"container_id":88922653,"facility_id":"SSC2","assignment":"Z2_CPM"}
+------------------------------------------------
+
+QR Code 79
+Página: 40 de 42
+Conteúdo:
+{"container_id":14277327,"facility_id":"SSC2","assignment":"Z3_CHP"}
+------------------------------------------------
+
+QR Code 80
+Página: 40 de 42
+Conteúdo:
+{"container_id":88922611,"facility_id":"SSC2","assignment":"Z3_CPM"}
+------------------------------------------------
+
+QR Code 81
+Página: 41 de 42
+Conteúdo:
+{"container_id":14277334,"facility_id":"SSC2","assignment":"Z4_CHP"}
+------------------------------------------------
+
+QR Code 82
+Página: 41 de 42
+Conteúdo:
+{"container_id":88922646,"facility_id":"SSC2","assignment":"Z4_CPM"}
+------------------------------------------------
+
+QR Code 83
+Página: 42 de 42
+Conteúdo:
+{"container_id":14277341,"facility_id":"SSC2","assignment":"Z5_CHP"}
+------------------------------------------------
+
+QR Code 84
+Página: 42 de 42
+Conteúdo:
+{"container_id":89769513,"facility_id":"SSC2","assignment":"Z5_CPM"}
+------------------------------------------------
+

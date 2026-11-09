@@ -33,6 +33,10 @@
 .auth-mensagem.is-sucesso { color: #185c2a; background: #effaf1; }
 .auth-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; }
 .auth-header__usuario { max-width: 240px; overflow-wrap: anywhere; font-size: .9rem; font-weight: 600; }
+.auth-header__usuario[hidden],
+.auth-sync-status[hidden],
+#auth-sync-toggle[hidden],
+#save-status.save-status--neutro { display: none !important; }
 .auth-aviso-local { padding: .8rem 1rem; border: 1px solid #e2c65c; border-radius: .6rem; background: #fff8d8; color: #594800; }
 .auth-admin-panel { display: grid; gap: .75rem; }
 .auth-admin-panel .cartao__cabecalho { align-items: center; }

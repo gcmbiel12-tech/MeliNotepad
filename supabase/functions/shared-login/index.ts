@@ -59,7 +59,7 @@ Deno.serve(async (request: Request) => {
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const rateLimitPepper = Deno.env.get("SHARED_ACCESS_RATE_LIMIT_PEPPER");
   if (request.headers.get("apikey") !== publicApiKey) return resposta(401, { message: "Chave pública inválida." });
-  if (!url || !publicApiKey || !senhaCompartilhada || senhaCompartilhada.length < 12 || !emailTecnico || !senhaTecnica || !serviceRoleKey || !rateLimitPepper || rateLimitPepper.length < 32) {
+  if (!url || !publicApiKey || !senhaCompartilhada || senhaCompartilhada.length < 4 || !emailTecnico || !senhaTecnica || !serviceRoleKey || !rateLimitPepper || rateLimitPepper.length < 32) {
     return resposta(503, { message: "Acesso compartilhado ainda não configurado no servidor." });
   }
   let body: { password?: unknown };

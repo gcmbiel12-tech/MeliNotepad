@@ -2,7 +2,8 @@
  * intervalos.js
  * Tela do Controle de Intervalos (módulo independente do NEX e do XPT).
  * Regras de cálculo ficam em intervalos-regras.js; aqui só há interface e gravação.
- * Dados: LocalStorage, chave própria (melinotepad_intervalos_v1) — sem sincronização.
+ * Dados: LocalStorage, chave própria (melinotepad_intervalos_v1); quando ativado,
+ * o snapshot é compartilhado pelo sincronizador Supabase.
  */
 (function (global) {
   'use strict';
@@ -423,7 +424,7 @@
     raiz.appendChild(el.aviso);
     raiz.appendChild(h('section', { class: 'cartao cartao--identificacao' }, [
       h('h2', { text: 'Controle de Intervalos' }),
-      h('p', { class: 'texto-apoio', text: 'Os registros ficam salvos apenas neste aparelho; ainda não há sincronização entre aparelhos.' }), el.nav]));
+      el.nav]));
 
     // --- Ativos
     el.cTotal = h('span', { class: 'contador__valor', id: 'iv-c-total', text: '0' }); el.cPrazo = h('span', { class: 'contador__valor', id: 'iv-c-prazo', text: '0' }); el.cExc = h('span', { class: 'contador__valor', id: 'iv-c-exc', text: '0' });
@@ -530,6 +531,12 @@
     });
     store.ouvirOutrasAbas(function () { recarregar(); if (!novo && !detalhe) renderTudo(true); });
     document.addEventListener('melios:modulo', function (e) { if (e.detail.modulo === 'intervalos') { recarregar(); renderTudo(true); } });
+    document.addEventListener('melios:remote-change', function (e) {
+      if (e.detail && e.detail.module === 'intervalos') {
+        recarregar();
+        if (!novo && !detalhe) renderTudo(true);
+      }
+    });
     document.addEventListener('visibilitychange', tick);
     global.addEventListener('focus', tick); global.addEventListener('pageshow', tick);
     global.setInterval(tick, 1000);

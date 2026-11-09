@@ -88,6 +88,24 @@ test('Edge Function shared-login', async (t) => {
     assert.equal(calls[1].options.headers.apikey, 'sb_publishable_test');
     delete env.SHARED_LOGIN_PUBLIC_API_KEY;
   });
+  await t.test('aceita senha compartilhada tempor?ria de quatro d?gitos', async () => {
+    env.SHARED_ACCESS_PASSWORD = '1234';
+    globalThis.fetch = async (url) => {
+      if (String(url).includes('/register_shared_login_attempt')) return jsonResponse(true);
+      return jsonResponse({ access_token: 'access', refresh_token: 'refresh', expires_in: 3600 });
+    };
+    const response = await handler(request({ password: '1234' }));
+    assert.equal(response.status, 200);
+    env.SHARED_ACCESS_PASSWORD = originalEnv.SHARED_ACCESS_PASSWORD;
+  });
+
+  await t.test('falha fechada quando a senha configurada tem menos de quatro caracteres', async () => {
+    env.SHARED_ACCESS_PASSWORD = '123';
+    const response = await handler(request({ password: '123' }));
+    assert.equal(response.status, 503);
+    env.SHARED_ACCESS_PASSWORD = originalEnv.SHARED_ACCESS_PASSWORD;
+  });
+
   await t.test('falha fechada quando secrets estão incompletos', async () => {
     env.SHARED_ACCESS_RATE_LIMIT_PEPPER = '';
     const response = await handler(request({ password: 'senha-compartilhada-forte' }));

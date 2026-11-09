@@ -70,6 +70,22 @@ begin
     '{"versao":1,"rev":0,"funcionarios":[],"intervalos":[],"setores":["NEX","XPT"]}'::jsonb);
   if (v_result ->> 'version')::integer <> 1 then raise exception 'Falha: snapshot Intervalos não foi criado.'; end if;
 
+  v_result := public.save_module_snapshot('qr-sacas', 0,
+    '{"versao":1,"rotas":[{"id":"rota-1","nome":"L1","sacas":[{"id":"saca-1","numero":"1","payload":{"container_id":5938633,"facility_id":"SSC2","assignment":"1"}}]}]}'::jsonb);
+  if (v_result ->> 'version')::integer <> 1 then raise exception 'Falha: snapshot QR Sacas nao foi criado.'; end if;
+
+  v_loaded := public.get_module_snapshot('qr-sacas');
+  if (v_loaded ->> 'version')::integer <> 1 or v_loaded #>> '{payload,rotas,0,sacas,0,payload,assignment}' <> '1' then
+    raise exception 'Falha: leitura do snapshot QR Sacas inconsistente.';
+  end if;
+
+  v_invalid := false;
+  begin
+    perform public.save_module_snapshot('qr-sacas', 1, '{"versao":2,"rotas":[]}'::jsonb);
+  exception when sqlstate '22023' then
+    v_invalid := true;
+  end;
+  if not v_invalid then raise exception 'Falha: payload QR Sacas com versao incorreta foi aceito.'; end if;
   select count(*) into v_count
     from public.audit_events
    where entity_type = 'module_snapshots'
@@ -95,7 +111,7 @@ begin
     raise exception 'Falha de segurança: grants/RLS de snapshots incorretos.';
   end if;
 
-  raise notice 'OK: snapshots NEX/XPT/Intervalos, versionamento otimista, conflito, validação do payload, auditoria por hash e isolamento.';
+  raise notice 'OK: snapshots NEX/XPT/Intervalos/QR Sacas, versionamento otimista, conflito, validação do payload, auditoria por hash e isolamento.';
 end
 $test$;
 

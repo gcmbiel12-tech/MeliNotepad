@@ -11,6 +11,7 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8743') + '/index.html';
 
   try {
     await page.addInitScript(() => {
+      window.MeliNotepadConfig = { supabaseUrl: 'invalid', supabaseAnonKey: 'test' };
       localStorage.setItem('melinotepad_qr_sacas_v1', JSON.stringify({
         versao: 1,
         rotas: [

@@ -10,6 +10,20 @@
   var MODULOS = ['app', 'nex', 'xpt', 'qr-sacas', 'intervalos'];
   var CHAVE_UI = 'melinotepad_ui_v1';
   var atual = null;
+  var historicoModulos = [];
+
+  function navegar(nome) {
+    if (MODULOS.indexOf(nome) < 0) nome = 'app';
+    if (atual && atual !== nome) historicoModulos.push(atual);
+    ativar(nome);
+    atualizarOffsetsFixos();
+  }
+
+  function voltarModulo() {
+    var anterior = historicoModulos.pop() || 'app';
+    ativar(anterior);
+    atualizarOffsetsFixos();
+  }
 
   function moduloSalvo() {
     try { var v = JSON.parse(global.localStorage.getItem(CHAVE_UI) || '{}'); return v && v.modulo; } catch (e) { return null; }
@@ -62,12 +76,12 @@
 
   function init() {
     Array.prototype.forEach.call(document.querySelectorAll('.tab-modulo'), function (t) {
-      t.addEventListener('click', function () { ativar(t.dataset.modulo); atualizarOffsetsFixos(); });
+      t.addEventListener('click', function () { navegar(t.dataset.modulo); });
     });
     var voltar = document.getElementById('nav-voltar-app');
-    if (voltar) voltar.addEventListener('click', function () { ativar('app'); atualizarOffsetsFixos(); });
+    if (voltar) voltar.addEventListener('click', voltarModulo);
     var telaApp = document.getElementById('tela-app');
-    if (telaApp) telaApp.addEventListener('click', function (e) { var b = e.target.closest('[data-abrir-modulo]'); if (b) ativar(b.dataset.abrirModulo); });
+    if (telaApp) telaApp.addEventListener('click', function (e) { var b = e.target.closest('[data-abrir-modulo]'); if (b) navegar(b.dataset.abrirModulo); });
     global.addEventListener('hashchange', function () { var m = moduloDoHash(); if (m) ativar(m); });
     global.addEventListener('resize', atualizarOffsetsFixos, { passive: true });
     if (global.ResizeObserver) {

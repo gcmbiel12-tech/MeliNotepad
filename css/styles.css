@@ -103,7 +103,7 @@ p { margin: 0 0 var(--espaco-2); line-height: 1.5; }
 
 .app-header__nome {
   font-weight: 700;
-  font-size: 1.15rem;
+  font-size: 1.35rem;
   color: var(--cor-tinta);
 }
 

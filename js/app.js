@@ -1436,9 +1436,26 @@
   function registrarServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
     if (!window.isSecureContext) return; // exige HTTPS ou localhost
-    navigator.serviceWorker.register('./service-worker.js').catch(function (e) {
-      console.info('Service worker não registrado:', e && e.message);
+
+    var jaControlado = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!jaControlado) {
+        jaControlado = true;
+        return;
+      }
+      window.location.reload();
     });
+
+    navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' })
+      .then(function (registro) {
+        // Verifica a vers?o publicada em toda entrada, sem depender do cache HTTP.
+        return registro.update().catch(function (e) {
+          console.info('N?o foi poss?vel verificar atualiza??o agora:', e && e.message);
+        });
+      })
+      .catch(function (e) {
+        console.info('Service worker n?o registrado:', e && e.message);
+      });
   }
 
   // -----------------------------------------------------------------------
@@ -1565,6 +1582,12 @@
     $.btnConfirmarImportar.addEventListener('click', confirmarImportacao);
     $.btnCancelarImportar.addEventListener('click', cancelarImportacao);
 
+    document.addEventListener('melios:remote-change', function (event) {
+      if (!event.detail || event.detail.module !== 'nex') return;
+      var atualizado = Storage.carregarDados();
+      estado.dados = atualizado.dados;
+      renderTudo();
+    });
     window.addEventListener('beforeunload', function () {
       Scanner.parar();
     });

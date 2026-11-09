@@ -14,6 +14,9 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8743') + '/index.html';
     else await dialog.accept();
   });
   try {
+    await page.addInitScript(() => {
+      window.MeliNotepadConfig = { supabaseUrl: 'invalid', supabaseAnonKey: 'test' };
+    });
     await page.goto(BASE);
     await page.evaluate(() => {
       localStorage.setItem('melinotepad_qr_sacas_v1', JSON.stringify({
@@ -32,9 +35,15 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8743') + '/index.html';
       }));
     });
     await page.reload();
+    await page.waitForFunction(() => {
+      const estado = JSON.parse(localStorage.getItem('melinotepad_qr_sacas_v1'));
+      return estado && estado.rotas[0] && estado.rotas[0].sacas[0] && estado.rotas[0].sacas[0].payload;
+    });
     const dadosLegados = await page.evaluate(() => JSON.parse(localStorage.getItem('melinotepad_qr_sacas_v1')));
     assert.equal(Object.prototype.hasOwnProperty.call(dadosLegados.rotas[0], 'pacotesEstimados'), false, 'metadados de pacotes antigos devem ser removidos');
     assert.equal(Object.prototype.hasOwnProperty.call(dadosLegados.rotas[0].sacas[0], 'auditorias'), false, 'historico antigo de auditoria deve ser removido');
+    assert.equal(dadosLegados.rotas[0].sacas[0].payload.assignment, '9', 'o catálogo deve associar automaticamente o QR real às sacas já cadastradas');
+    assert.equal(dadosLegados.rotas[0].sacas[0].payload.container_id, 5938661, 'o container_id deve vir do catálogo original');
     await page.evaluate(() => localStorage.removeItem('melinotepad_qr_sacas_v1'));
     await page.reload();
     await page.locator('[data-abrir-modulo="qr-sacas"]').click();
@@ -65,7 +74,7 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8743') + '/index.html';
     assert.equal(rotaB.sacas.length, 8, 'a importaÃ§Ã£o deve criar as sacas individuais da segunda rota');
     assert.deepEqual(rotaA.sacas.map(s => s.numero), Array.from({ length: 10 }, (_, i) => String(i + 1)));
     assert.deepEqual(rotaB.sacas.map(s => s.numero), Array.from({ length: 8 }, (_, i) => String(i + 11)));
-    assert.ok(estado.rotas.every(r => r.sacas.every(s => s.payload === null && !Object.prototype.hasOwnProperty.call(s, 'auditorias'))), 'cada saca deve iniciar sem payload inventado e sem dados de auditoria');
+    assert.ok(estado.rotas.every(r => r.sacas.every(s => s.payload && String(s.payload.assignment) === s.numero && s.payload.container_id !== undefined && s.payload.facility_id === 'SSC2' && !Object.prototype.hasOwnProperty.call(s, 'auditorias'))), 'cada saca deve receber o payload real correspondente ao assignment, sem dados de auditoria');
     await page.locator('.qr-sacas__rota-card .nex-rota-toggle').filter({ hasText: 'ROTA_A' }).click();
     assert.equal(await page.locator('.qr-sacas__rota-card').filter({ hasText: 'ROTA_A' }).locator('.qr-sacas__saca-card').count(), 10);
     assert.equal(await page.locator('.qr-sacas__dialogo-saca').count(), 0, 'o clique na saca nao deve abrir card de auditoria');
@@ -80,18 +89,33 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8743') + '/index.html';
     await page.locator('#qr-sacas-app').getByRole('button', { name: 'Deselecionar Tudo', exact: true }).click();
     assert.equal(await page.locator('#qr-sacas-selecao-resumo').innerText(), '0 sacas selecionadas');
     assert.equal(await imprimir.isDisabled(), true);
+    const cardRotaA = page.locator('.qr-sacas__rota-card').filter({ hasText: 'ROTA_A' });
+    const selecionarRotaA = cardRotaA.locator('.qr-sacas__selecao-rota');
+    assert.equal(await selecionarRotaA.count(), 1, 'cada rota deve ter um controle de selecao');
+    await selecionarRotaA.check();
+    assert.equal(await page.locator('#qr-sacas-selecao-resumo').innerText(), '10 sacas selecionadas', 'selecionar a rota deve marcar todas as suas sacas sem expandi-la');
+    assert.equal(await cardRotaA.locator('.qr-sacas__saca-card.is-selecionada').count(), 10);
+    await cardRotaA.locator('.qr-sacas__selecao-rota').uncheck();
+    assert.equal(await page.locator('#qr-sacas-selecao-resumo').innerText(), '0 sacas selecionadas', 'desmarcar a rota deve limpar somente suas sacas');
+    await cardRotaA.locator('.qr-sacas__saca-card .qr-sacas__selecao').first().check();
+    assert.equal(await cardRotaA.locator('.qr-sacas__selecao-rota').evaluate(el => el.indeterminate), true, 'a rota deve indicar selecao parcial');
+    await page.locator('#qr-sacas-app .qr-sacas__saca-card .qr-sacas__selecao').first().uncheck();
     await page.locator('.qr-sacas__saca-card .qr-sacas__selecao').first().check();
     assert.equal(await page.locator('#qr-sacas-selecao-resumo').innerText(), '1 saca selecionada');
-    await page.evaluate(() => { window.__qrPrintOpened = false; window.open = () => { window.__qrPrintOpened = true; return null; }; });
-    await imprimir.click();
-    assert.equal(await page.evaluate(() => window.__qrPrintOpened), false, 'nao deve abrir impressao quando a saca nao possui payload QR');    await page.evaluate(() => {
-      const estado = JSON.parse(localStorage.getItem('melinotepad_qr_sacas_v1'));
-      const primeira = estado.rotas.find(r => r.nome === 'ROTA_A').sacas[0];
-      primeira.payload = { container_id: 5938605, facility_id: 'SSC2', assignment: primeira.numero };
-      const primeiraRotaB = estado.rotas.find(r => r.nome === 'ROTA_B').sacas[0];
-      primeiraRotaB.payload = { container_id: 5938606, facility_id: 'SSC2', assignment: primeiraRotaB.numero };
-      localStorage.setItem('melinotepad_qr_sacas_v1', JSON.stringify(estado));
+    await page.evaluate(() => {
+      window.__qrPrintOpened = false;
+      window.__qrPrintHtml = '';
+      window.open = () => ({
+        document: {
+          open() {},
+          write(html) { window.__qrPrintHtml = html; },
+          close() { window.__qrPrintOpened = true; }
+        }
+      });
     });
+    await imprimir.click();
+    assert.equal(await page.evaluate(() => window.__qrPrintOpened), true, 'deve abrir impressao quando o catálogo fornece o payload correspondente');
+    assert.match(await page.evaluate(() => window.__qrPrintHtml), /SACA 1/);
     await page.reload();
     if (!(await page.locator('#qr-sacas-app').isVisible())) await page.locator('[data-abrir-modulo="qr-sacas"]').click();
     await page.locator('.qr-sacas__rota-card').filter({ hasText: 'ROTA_A' }).locator('.nex-rota-toggle').click();
@@ -121,9 +145,13 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8743') + '/index.html';
       window.open = () => ({ document: { open() {}, write(html) { window.__qrPrintHtml = html; }, close() {} } });
     });
     await page.locator('#qr-sacas-app').getByRole('button', { name: 'Imprimir', exact: true }).click();
-    await page.waitForFunction(() => window.__qrPrintHtml.includes('Saca 1'));
+    await page.waitForFunction(() => window.__qrPrintHtml.includes('SACA 1'));
     const htmlImpresso = await page.evaluate(() => window.__qrPrintHtml);
     assert.match(htmlImpresso, /<svg/);
+    assert.equal((htmlImpresso.match(/class="rota"/g) || []).length, 7, 'cada etiqueta deve repetir a identificação da rota no topo');
+    assert.equal((htmlImpresso.match(/class="numero">SACA /g) || []).length, 7, 'cada etiqueta deve identificar a numeração da saca abaixo do QR');
+    assert.match(htmlImpresso, /<strong class="rota">ROTA_A<\/strong>[\s\S]*?<svg[\s\S]*?<strong class="numero">SACA 1<\/strong>/);
+    assert.doesNotMatch(htmlImpresso, /<h2 class="rota">/, 'a rota não deve aparecer como cabeçalho separado do grupo');
     assert.equal((htmlImpresso.match(/class="etiqueta"/g) || []).length, 7, 'a impressao deve combinar o universal da primeira rota e a quantidade individual da segunda');
     const textoRotas = await page.locator('.qr-sacas__lista-rotas').innerText();
     assert.doesNotMatch(textoRotas, /auditoria|pacotes?|pendentes?|ocorr[e?]ncias?/i, 'a lista deve exibir somente rotas e sacas');

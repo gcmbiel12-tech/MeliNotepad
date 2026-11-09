@@ -1,5 +1,43 @@
 # MeliNotepad — Plano Mestre
 
+## Estado da implantação remota — 08/11/2026
+
+- Projeto Supabase `tllmihednkqlbtfhabwu` vinculado à CLI. As nove migrations pendentes foram aplicadas no ambiente remoto; `supabase migration list --remote` confirmou todas as versões locais e remotas alinhadas.
+- Edge Function `shared-login` publicada no projeto remoto com `verify_jwt = false`; a chave pública do frontend foi cadastrada como `SHARED_LOGIN_PUBLIC_API_KEY`.
+- A função respondeu HTTP 503 no teste controlado porque a identidade técnica e os secrets da senha compartilhada ainda não foram provisionados. O endpoint está publicado, mas o login compartilhado ainda não está liberado.
+- `js/supabase-config.js` contém localmente a URL e a Publishable Key do projeto. A alteração ainda não foi enviada ao GitHub nem publicada no Vercel.
+- Nenhum snapshot operacional foi criado e nenhum dado local foi migrado automaticamente.
+
+### Pendências para liberar o acesso
+
+1. Criar usuário Auth técnico dedicado, confirmar o e-mail e inserir seu UUID em `app_private.shared_access_identities`.
+2. Configurar `SHARED_ACCESS_PASSWORD`, `SHARED_AUTH_EMAIL`, `SHARED_AUTH_PASSWORD` e `SHARED_ACCESS_RATE_LIMIT_PEPPER` como secrets da Edge Function. `SHARED_LOGIN_PUBLIC_API_KEY` já está configurada.
+3. Configurar o provedor GitHub no Supabase e confirmar que a identidade OAuth corresponde ao `auth_user_id` já vinculado ao administrador; não vincular por e-mail nem alterar `employee_accounts` sem conferir o UUID.
+4. Identificar a URL pública do Vercel e configurá-la nas URLs permitidas do Supabase Auth.
+5. Após revisar o conjunto de alterações locais, autorizar commit/push para publicar o frontend no Vercel.
+6. Testar login, logout, sincronização e conflito em pelo menos dois dispositivos antes de liberar o link aos usuários.
+
+## Atualização de decisões de acesso e Supabase — 06/11/2026
+
+Estas decisões prevalecem sobre o planejamento histórico abaixo quando houver divergência:
+
+- O acesso operacional será compartilhado: qualquer pessoa que autenticar com a senha compartilhada poderá consultar e editar os dados operacionais dos módulos habilitados. Não haverá isolamento dos registros operacionais por usuário nesta etapa.
+- O login individual e a identificação de cada operador ficam para uma etapa futura. A conta pessoal do administrador permanece separada e poderá entrar pelo GitHub.
+- A sessão do aplicativo deve ficar em `sessionStorage` e terminar ao fechar a aba/navegador.
+- Os dados locais que já existiam antes da ativação do banco não precisam ser migrados. Não enviar automaticamente o estado local antigo como primeiro snapshot remoto. A estratégia de corte deve preservar o armazenamento local sem misturar dados antigos ao conjunto novo compartilhado.
+- O objetivo final inclui todos os modulos. A sincronizacao por snapshots contempla NEX, XPT, Intervalos e QR Sacas; o fluxo continua opt-in por modulo e nao migra dados locais automaticamente.
+- Em 06/11/2026, a implementação local preparava a identidade técnica compartilhada, rate limit no servidor e o botão de OAuth GitHub. O OAuth permanece desabilitado até configurar credenciais no Supabase e confirmar o UUID da conta administrativa.
+- Estado histórico de 06/11/2026: as migrations e a Edge Function ainda não haviam sido publicadas. A implantação remota foi executada em 08/11/2026 e está registrada no início deste documento.
+
+### Pendências para ativação remota
+
+1. A URL e a Publishable Key já estão configuradas localmente em `js/supabase-config.js`; falta publicar essa alteração no Vercel.
+2. Provisionar a identidade técnica dedicada e configurar os secrets restantes da Edge Function no ambiente seguro.
+3. Configurar o provedor GitHub no Supabase e confirmar que a identidade OAuth corresponde ao `auth_user_id` já vinculado ao administrador; não vincular por e-mail nem alterar `employee_accounts` sem conferir o UUID.
+4. Validar `Iniciar vazio na nuvem` contra o projeto Supabase remoto antes da ativação dos módulos.
+5. Validar a sincronização de NEX, XPT, Intervalos e QR Sacas entre dispositivos distintos.
+6. Configurar a URL pública do Vercel nas URLs permitidas do Supabase Auth e realizar a publicação do frontend após revisão e autorização.
+
 > Documento consolidado por assunto. Reúne os requisitos funcionais de NEX/XPT, o plano de persistência/Supabase e o protocolo de execução. As seções de origem foram preservadas integralmente para não perder critérios de aceite nem decisões históricas.
 
 ## Situação da consolidação — 27/10/2026
@@ -9,6 +47,7 @@
 - Sintaxe validada em **23 arquivos JavaScript de produção**; git diff --check sem erros (há apenas avisos de conversão LF/CRLF).
 - O repositório já tinha alterações locais em css/modulos.css, index.html, js/nex-tabs.js, service-worker.js e 	ests/e2e/nex-abas.test.js; elas foram preservadas e não fazem parte desta consolidação.
 - Nenhum push, deploy, commit ou migração remota foi realizado por esta organização.
+
 
 ## Atualização de navegação do NEX — 29/10/2026
 
@@ -888,3 +927,40 @@ Este estado atualiza as propostas anteriores do módulo QR Sacas. Registros hist
 - Não exibir nem manter no QR Sacas funcionalidades de auditoria, pacote, pendência ou ocorrência.
 - A largura do painel deve aproveitar melhor o espaço em desktop sem provocar overflow em dispositivos móveis.
 - A origem e o fluxo definitivo para associar os QR Codes reais às sacas ainda serão definidos com o usuário. Não antecipar essa decisão.
+
+
+## QR Rotas — primeira etapa de interface — 08/11/2026
+
+- O módulo de QR agora possui abas internas **Sacas** e **Rotas**; QR Sacas continua sendo a aba inicial e sua implementação foi preservada.
+- A primeira interface de QR Rotas aceita solicitações no formato `A1-A10,A14,B1-B12,C5`, agrupa os números por identificador de rota e exibe cada grupo em cartão recolhível.
+- O checkbox no cabeçalho da rota seleciona todos os seus números. Cada número também é clicável e pode ser removido ou adicionado individualmente após a seleção em massa. A seleção parcial é indicada no controle da rota.
+- Nesta etapa, a entrada e a seleção são temporárias, mantidas apenas na tela. Não há persistência, payload QR, geração de etiqueta ou impressão para QR Rotas.
+- O arquivo real de códigos ainda será fornecido. Portanto, a identificação de turno/rota e a desambiguação de rotas com a mesma letra e numeração em turnos diferentes permanecem pendentes; não usar esta etapa como associação definitiva de QR Codes.
+- Arquivos novos: `js/qr-rotas.js`, `css/qr-rotas.css` e `tests/e2e/qr-rotas.test.js`. Integrações: `index.html` e `service-worker.js` (cache `v50`).
+- Validações: E2E QR Rotas aprovado em desktop e viewport móvel de 390 px; E2E de regressão QR Sacas/importação aprovado; testes unitários 106/106 aprovados; `node --check` e `git diff --check` aprovados.
+- Não houve commit, push, deploy ou alteração de dados operacionais.
+
+
+## Sincronização automática entre dispositivos
+
+Comportamento desejado: alterações confirmadas no armazenamento local devem ser enviadas automaticamente ao snapshot versionado do Supabase; alterações feitas por outro dispositivo devem ser detectadas pelo Supabase Realtime e aplicadas sem botão manual.
+
+Diretrizes:
+- Usar as RPCs versionadas existentes como único caminho de gravação.
+- Usar Supabase Realtime apenas como notificação; após o evento, buscar o snapshot autorizado e reconciliar por versão/hash.
+- Não sobrescrever dados locais divergentes. Conflitos devem preservar as duas versões e exigir resolução explícita.
+- Em dispositivo novo sem dados locais, baixar snapshots existentes automaticamente; se não houver snapshot, iniciar o módulo vazio com versão zero.
+- Revalidar sessão, reconectar após perda de rede e repetir a reconciliação ao voltar online.
+- QR Sacas não entra nesta etapa até sua implementação funcional ser concluída.
+
+Estado em 08/11/2026: implementação frontend e migration local preparadas; testes unitários e E2E simulados aprovados. A aplicação da migration remota e o teste real entre dois dispositivos continuam pendentes. A aplicação de snapshot remoto atualmente dispara um evento interno por módulo para atualizar o estado em memória sem recarregar a página inteira.
+
+
+## QR Rotas — organização por setor e origem dos códigos
+
+- Cada aba representa um setor principal: **AM, PM, SD, SDE, CHP e CPM**.
+- A identificação original é preservada no registro do QR. O agrupamento remove somente o sufixo numérico final: AM1/AM101 → AM; PM1/PM101 → PM; SDE1 → SDE. Identificações sem número final permanecem iguais.
+- Dentro do setor, os QR Codes são agrupados por rota e ordenados pela numeração. Se dois códigos tiverem a mesma rota e número, mas identificações originais diferentes, ambos permanecem como registros independentes.
+- A seleção deve funcionar por QR individual, rota inteira e todos os setores. Trocar de aba não pode apagar a seleção.
+- Os payloads são lidos dos cinco TXT originais em `dados/qr-rotas/originais`. Não gerar nem modificar `container_id`, `facility_id` ou `assignment`.
+- QR Rotas permanece independente do QR Sacas. Persistência, impressão e sincronização não fazem parte desta etapa.

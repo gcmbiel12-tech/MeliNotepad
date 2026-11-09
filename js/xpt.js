@@ -3,7 +3,7 @@
  * Tela do módulo XPT (expedição): operações, quantidades, gaiolas/auditoria,
  * ocorrências, veículos (com foto do HAND + lacre) e relatórios.
  * Regras em xpt-regras.js. Dados: LocalStorage (melinotepad_xpt_v1) e fotos em
- * IndexedDB — somente neste aparelho (sem sincronização).
+ * IndexedDB; a sincronização compartilhada envia snapshots e fotos ao Supabase.
  */
 (function (global) {
   'use strict';
@@ -1027,7 +1027,7 @@
     [el.pQuant, el.pGaiolas, el.pOcorrencias, el.pVeiculos, el.pRelatorios].forEach(function (x) { el.detalhe.appendChild(x); });
     el.raiz.appendChild(h('section', { class: 'cartao cartao--amarelo' }, [
       h('h2', { text: 'XPT — Expedição operacional' }),
-      h('p', { class: 'texto-apoio', text: 'Registre a operação, quantidades, auditorias, ocorrências, veículos e relatórios. Os registros XPT ficam separados dos dados do NEX e de Intervalos. Atenção: nesta versão, os dados ficam neste navegador; a sincronização entre celular e notebook ainda não está configurada.' })
+
     ]));
     el.pOperacoes.appendChild(el.listaOps);
     el.raiz.appendChild(el.navPrincipal); el.raiz.appendChild(el.pOperacoes); el.raiz.appendChild(el.pHistorico); el.raiz.appendChild(el.detalhe);
@@ -1151,6 +1151,9 @@
     store.ouvirOutrasAbas(function () { recarregar(); renderTudo(); });
     if (global.addEventListener) global.addEventListener('storage', function (e) {
       if (e.key === store.chave) { recarregar(); renderTudo(); }
+    });
+    document.addEventListener('melios:remote-change', function (e) {
+      if (e.detail && e.detail.module === 'xpt') { recarregar(); renderTudo(); }
     });
     renderTudo();
   }

@@ -4,8 +4,8 @@
  * O NEX continua usando storage.js (chave própria, intocada): os registros dos
  * módulos ficam em chaves separadas e nunca se misturam.
  *
- * Importante: isto é armazenamento LOCAL (LocalStorage). Não há sincronização
- * entre aparelhos — nenhuma mensagem do app deve sugerir o contrário.
+ * O estado local continua no LocalStorage. Quando o módulo está ativado,
+ * supabase-sync.js envia as alterações ao snapshot compartilhado do Supabase.
  */
 (function (global) {
   'use strict';
@@ -55,7 +55,7 @@
         global.localStorage.setItem(chave, JSON.stringify(dados));
         pendente = null;
         if (global.document && global.document.dispatchEvent && typeof global.CustomEvent === 'function') {
-          global.document.dispatchEvent(new global.CustomEvent('melios:local-change', { detail: { module: String(cfg.rotulo || '').toLowerCase(), key: chave } }));
+          global.document.dispatchEvent(new global.CustomEvent('melios:local-change', { detail: { module: String(cfg.modulo || cfg.rotulo || '').toLowerCase(), key: chave } }));
         }
         return { sucesso: true };
       }

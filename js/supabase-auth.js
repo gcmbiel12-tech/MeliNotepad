@@ -254,6 +254,7 @@
   global.MeliNotepad.SupabaseAuth = {
     configurado: configurado,
     sessao: lerSessao,
+    sessaoAtual: sessaoValida,
     entrar: entrar,
     urlLoginGitHub: urlLoginGitHub,
     entrarCompartilhado: entrarCompartilhado,

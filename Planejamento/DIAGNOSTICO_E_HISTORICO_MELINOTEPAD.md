@@ -1,5 +1,71 @@
 # MeliNotepad — Diagnóstico Técnico e Histórico
 
+## Implantação Supabase remota — 08/11/2026
+
+- Projeto remoto `tllmihednkqlbtfhabwu` vinculado à Supabase CLI.
+- Aplicadas as nove migrations pendentes (`20261026000000` até `20261106120000`); a listagem posterior confirmou as 13 migrations locais registradas também no remoto.
+- Publicada a Edge Function `shared-login`; `verify_jwt = false` conforme configuração versionada, com validação explícita da chave pública no handler.
+- Configurada a secret `SHARED_LOGIN_PUBLIC_API_KEY` com a Publishable Key já configurada no cliente local.
+- Teste controlado do endpoint retornou HTTP 503 e mensagem de configuração ausente, comportamento esperado enquanto não existirem a identidade técnica e os secrets da senha compartilhada. O endpoint não deve ser considerado pronto para login até essa configuração.
+- A URL e a chave pública foram configuradas em `js/supabase-config.js`, mas a alteração permanece local; não houve push nem deploy do frontend no Vercel.
+- Não houve criação de snapshot, migração de dados locais, commit ou push.
+
+### Pendências
+
+1. Criar usuário Auth técnico dedicado, confirmar o e-mail e cadastrar o UUID em `app_private.shared_access_identities`.
+2. Configurar secrets `SHARED_ACCESS_PASSWORD`, `SHARED_AUTH_EMAIL`, `SHARED_AUTH_PASSWORD` e `SHARED_ACCESS_RATE_LIMIT_PEPPER`.
+3. Habilitar GitHub OAuth no Supabase, configurar URLs de redirecionamento e confirmar o UUID da conta administradora vinculada; o e-mail isoladamente não é prova suficiente.
+4. Configurar a URL pública do Vercel no Supabase Auth.
+5. Revisar as alterações locais e publicar o frontend somente após autorização de commit/push.
+6. Testar login e sincronização real em dispositivos distintos.
+
+
+## Implementação de acesso compartilhado e validação Supabase local — 06/11/2026
+
+### Implementação registrada
+
+- Criada a identidade técnica compartilhada em `app_private.shared_access_identities`, separada das contas individuais de funcionários.
+- O guard `app_private.assert_active_employee()` aceita funcionário ativo ou identidade técnica compartilhada ativa. O contexto compartilhado é identificado como `COMPARTILHADO`, com papel operacional; as RPCs administrativas continuam exigindo administrador individual.
+- Criada a Edge Function `shared-login`: valida a senha no servidor, usa a identidade técnica do Supabase Auth e não expõe a senha técnica nem `service_role` ao navegador.
+- Criado rate limit persistente de 10 falhas por IP em 15 minutos. O banco armazena somente hash do IP com pepper mantido no servidor; a RPC é executável somente por `service_role`.
+- Preparado o botão de login GitHub para a conta individual do administrador. O provedor continua desabilitado até configuração de credenciais e confirmação do UUID real da identidade.
+- A sessão continua usando `sessionStorage`; a sincronização existente por snapshots permanece separada por módulo.
+
+### Arquivos desta implementação
+
+- `supabase/migrations/20261106100000_add_shared_access_identity.sql`
+- `supabase/migrations/20261106110000_add_shared_login_rate_limit.sql`
+- `supabase/migrations/20261106120000_add_qr_sacas_snapshot.sql`
+- `supabase/functions/shared-login/index.ts`
+- `supabase/config.toml`
+- `js/modulo-store.js` e `js/qr-sacas.js` (evento de persistencia e validador exportado)
+- `js/supabase-auth.js`, `js/auth-ui.js`, `js/supabase-sync.js`, `index.html`, `css/auth.css`
+- `supabase/README.md`
+- `tests/supabase-shared-access-validation.sql`
+- `tests/supabase-shared-login-rate-limit-validation.sql`
+- `tests/supabase-snapshot-rpc-validation.sql`: aprovado com os quatro modulos, incluindo rejeicao de payload QR Sacas com versao incorreta.
+- `tests/unit/shared-login-function.test.js`
+- `tests/unit/supabase-auth.test.js` e `tests/e2e/auth-gate.test.js`
+
+### Validações executadas em 06/11/2026
+
+- Migrações `20261106100000` e `20261106110000` aplicadas ao Supabase local sem reset do banco; histórico local confirma ambas aplicadas.
+- `tests/supabase-shared-access-validation.sql`: aprovado — identidade compartilhada ativa, bloqueio após desativação e grants restritos.
+- `tests/supabase-shared-login-rate-limit-validation.sql`: aprovado — décima falha bloqueia por 15 minutos e permissões da tabela/RPC permanecem restritas.
+- `supabase db lint --local`: `No schema errors found`.
+- Testes unitários: **106 aprovados, 0 falhas**.
+- E2E de autenticacao: aprovado, incluindo login individual/compartilhado, sincronizacao NEX/XPT/Intervalos/QR Sacas, inicio vazio na nuvem com backup dos dados antigos, conflito, upload de foto XPT, logout e revisao administrativa.
+- E2E responsivo da autenticação: aprovado em 7 larguras (320–1280 px), sem overflow horizontal.
+- `node --check` dos scripts de autenticação, importação/registro do handler TypeScript e `git diff --check`: aprovados. Permanecem apenas avisos de conversão LF/CRLF do Git no Windows.
+
+### Pendências e limites
+
+- Na data de 06/11/2026, o Supabase remoto ainda não estava vinculado e nenhuma migration/Edge Function havia sido publicada; consulte o registro de 08/11/2026 no início deste documento para o estado atualizado.
+- GitHub OAuth ainda depende das credenciais do provedor e da confirmação do UUID da conta administradora.
+- A sincronizacao por snapshots agora contempla NEX, XPT, Intervalos e QR Sacas. A integracao de QR Sacas foi validada localmente; nenhum dado antigo foi enviado automaticamente.
+- Implementada no painel a acao `Iniciar vazio na nuvem` para modulos com dados locais e sem snapshot remoto. Exige confirmacao, preserva backup local, grava payload vazio validado com controle de versao e so depois substitui o estado local. O E2E confirma que os dados antigos nao sao enviados. A validacao ainda e simulada no frontend; falta executar o fluxo contra um projeto Supabase remoto autorizado.
+- Em 06/11/2026, nenhum commit, push ou deploy havia sido realizado.
+
 ## Atualizacao das categorias e relatorios NEX - 04/11/2026
 
 - A lista do NEX foi padronizada para somente oito categorias, nesta ordem: Pacotes Avariados; Pacotes Duplicados; Possiveis Duplicados; Pacotes nao Localizados em auditoria; Pacote sem Produto; Bingo; Faltando; Outra.
@@ -10,6 +76,7 @@
 
 > Documento consolidado de arquitetura, persistência, auditorias e validações. Os registros abaixo são históricos e podem descrever estados anteriores; para estado atual, consulte a seção “Situação da consolidação” no início e execute os testes indicados. Os conteúdos originais foram preservados integralmente.
 
+
 ## Atualização de navegação e validação — 29/10/2026
 
 - Corrigido o resumo do cartão NEX para atualizar o status quando o painel de sessão muda de visibilidade e ao retornar à navegação entre módulos. O estado mostrado agora reflete a operação em andamento em vez de ficar preso ao valor calculado na inicialização.
@@ -19,6 +86,7 @@
 - **Testes confirmados nesta rodada:** 84 testes unitários aprovados; **11/11 scripts E2E aprovados** na execução sequencial; Intervalos 20/20 etapas; NEX regressão 31/31; NEX abas aprovado; NEX melhorias aprovado; scanner QR 7/7; XPT auditoria/carregamento/fotos/relatórios aprovado; XPT importação de planilha aprovado; tela inicial/status NEX aprovado; layout responsivo 8 larguras × 3 módulos sem overflow horizontal nem erros JavaScript; autenticação em 7 larguras aprovada. `node --check` nos scripts alterados e `git diff --check` aprovados.
 - Os E2E são scripts independentes executados em sequência, sem um runner central do Playwright. A responsividade dos três módulos foi repetida nesta rodada e aprovada.
 - Nenhum commit, push, deploy, publicação ou migração remota foi realizado. Todas as mudanças continuam locais.
+
 
 ## Atualização de implementação e regressão — 28/10/2026
 
@@ -506,7 +574,8 @@ Esta rodada manteve a sincronização operacional como etapa posterior. Não vin
 
 ### Correção local
 
-- `supabase/config.toml` habilita o carregamento de seed e aponta para `./seed.sql`, mas esse arquivo não existia. Foi criado `supabase/seed.sql` intencionalmente sem registros iniciais, documentando que cadastros e o primeiro administrador devem ser configurados por fluxo administrativo controlado. Isso evita depender de dados fictícios ou credenciais predefinidas.
+- `supabase/config.toml`
+- `js/modulo-store.js` e `js/qr-sacas.js` (evento de persistencia e validador exportado) habilita o carregamento de seed e aponta para `./seed.sql`, mas esse arquivo não existia. Foi criado `supabase/seed.sql` intencionalmente sem registros iniciais, documentando que cadastros e o primeiro administrador devem ser configurados por fluxo administrativo controlado. Isso evita depender de dados fictícios ou credenciais predefinidas.
 - Não executei `supabase db reset`: esse comando recria o banco local e poderia apagar estado de desenvolvimento existente. A existência e o caminho do arquivo de seed foram verificados, mas o reset completo continua não testado.
 
 ### Regressão após a correção
@@ -519,7 +588,7 @@ Esta rodada manteve a sincronização operacional como etapa posterior. Não vin
 
 ### Limites mantidos
 
-- A sincronização segue como última etapa e não foi ativada. Nenhuma configuração remota foi vinculada, consultada ou alterada; nenhuma migração remota foi executada.
+- A sincroniza\u00e7\u00e3o segue como \u00faltima etapa e n\u00e3o foi ativada. Nenhuma configura\u00e7\u00e3o remota foi vinculada, consultada ou alterada; nenhuma migra\u00e7\u00e3o remota foi executada.
 - O container `supabase_vector_MeliNotepad` continua em reinicialização por falha de conectividade IPv6 com o endpoint Docker. Não foi reiniciado nem teve sua configuração alterada, pois banco, Auth e Storage estão saudáveis e a necessidade desse serviço ainda não foi estabelecida.
 - Ainda faltam validação de reset local em ambiente descartável, testes em dispositivo físico e integração real do Supabase autorizada.
 
@@ -801,3 +870,75 @@ Este registro atualiza e prevalece sobre as descrições anteriores do módulo Q
 - Validação adicional do controle de cópias: node --check em js/qr-sacas.js e no E2E; node tests/e2e/qr-sacas-import-planilha.test.js aprovado, verificando quantidade independente por rota, mínimo de uma cópia e geração de duas etiquetas para uma saca configurada com duas cópias; node --test tests/unit/qr-sacas-regras.test.js (5/5); git diff --check sem erros de whitespace. Interface conferida por captura desktop e mobile, sem overflow horizontal.
 - Os E2E legados qr-sacas.test.js e qr-sacas-pdf.test.js ainda usam seletores de uma interface anterior e não foram considerados aprovados nesta etapa.
 - Os arquivos operacionais Planejamento/Aduana.csv, Planejamento/audited_shipments.csv e backups locais em dados/qr-sacas/ não fazem parte do código-fonte e não devem ser versionados.
+
+
+## Implementação inicial de QR Rotas — 08/11/2026
+
+Foi criada a primeira camada de interface e seleção visual do QR Rotas. A navegação interna separa QR Sacas e QR Rotas sem substituir o código existente de QR Sacas. A seleção em massa por rota, a seleção individual posterior e o recolhimento/expansão foram validados em E2E. A lista é montada a partir de texto digitado no formato `A1-A10,A14,B1-B12,C5` e não é persistida. A integração com os códigos reais, identificação de turno, payload, impressão e sincronização permanece pendente do arquivo de códigos e das próximas decisões. A regressão QR Sacas/importação e os 106 testes unitários passaram.
+
+
+## Sincronização automática Realtime — auditoria e implementação local (08/11/2026)
+
+### Diagnóstico
+- A gravação local já disparava melios:local-change e o sincronizador já enviava snapshots por RPC para os módulos ativados.
+- Faltava uma assinatura Supabase Realtime para detectar alterações feitas por outros dispositivos sem depender de foco/visibilidade.
+- A ativação dos módulos era local por navegador; um dispositivo novo não baixava automaticamente snapshots existentes.
+- A reconciliação já usava versionamento otimista e bloqueava conflitos, mas precisava reconhecer o eco de uma gravação própria e retomar tentativas após reconexão.
+
+### Implementação local
+- Adicionado o SDK oficial @supabase/supabase-js 2.119.0 como arquivo local versionado, com licença MIT, carregado antes de supabase-sync.js e incluído no cache do service worker.
+- SupabaseAuth.sessaoAtual() expõe a sessão validada/renovada pelo mecanismo existente para autenticar o canal Realtime sem criar outra sessão persistente.
+- supabase-sync.js assina INSERT/UPDATE/DELETE de public.module_snapshots, reconcilia snapshots alterados, revalida JWT periodicamente, tenta reconectar com backoff e reage aos eventos online/offline.
+- NEX, XPT e Intervalos fazem bootstrap automático em dispositivo vazio: baixam snapshot existente ou ativam versão zero se a nuvem ainda não tiver dados. Dados locais não vazios e divergentes continuam protegidos por escolha explícita.
+- QR Sacas foi deliberadamente excluído do bootstrap e da aplicação de eventos Realtime nesta etapa.
+- O estado remoto aplicado é gravado no LocalStorage e comunicado aos módulos pelo evento interno melios:remote-change. NEX, XPT e Intervalos atualizam seus estados em memória sem recarregar a página inteira.
+
+### Banco e segurança
+- Nova migration local: supabase/migrations/20261108190000_enable_module_snapshot_realtime.sql.
+- A migration concede somente SELECT a authenticated, protegido pela RLS que valida get_my_employee_context().authorized, e adiciona module_snapshots à publicação supabase_realtime. As RPCs versionadas permanecem como único caminho de escrita.
+- Nova validação SQL: tests/supabase-realtime-validation.sql.
+- A migration não foi aplicada no Supabase remoto; depende de revisão e autorização.
+
+### Testes
+- node --check em supabase-auth.js, supabase-sync.js, SDK local e service worker: aprovado.
+- npm run unit: 107/107 aprovados, incluindo teste de bootstrap e evento Realtime simulado.
+- node tests/e2e/auth-gate.test.js: aprovado com Auth/RPC/Storage simulados.
+- Carregamento real do SDK UMD no Chromium local: window.supabase.createClient disponível e sem page errors.
+- git diff --check: aprovado.
+- Ainda não testado: migration no banco remoto, política RLS efetiva no Supabase remoto, WebSocket Realtime real e sincronização entre dois dispositivos.
+
+### Limites conhecidos
+- A atualização remota usa evento interno por módulo, sem recarregar a página inteira. Os módulos atualizam suas estruturas em memória e renderizam novamente suas áreas de dados.
+- Dispositivo com dados locais antigos divergentes não é sobrescrito automaticamente.
+- A primeira carga de dados locais existentes para a nuvem ainda exige decisão explícita por módulo.
+- QR Sacas permanece fora da sincronização automática desta etapa.
+
+
+## QR Rotas — agrupamento dos 884 QR Codes por setor — 09/11/2026
+
+### Regra aplicada
+- Abas: AM, PM, SD, SDE, CHP e CPM.
+- AM1 e AM101 são apresentados na aba AM; PM1 e PM101 na aba PM; SDE1 na aba SDE. SD, CHP e CPM permanecem como setores próprios.
+- A identificação original continua associada a cada QR. Assim, dois QR Codes com a mesma rota e numeração, mas origem AM1/AM101 ou PM1/PM101, não são mesclados nem descartados.
+- Cada QR continua identificado pelo payload original, com container_id, facility_id e assignment preservados.
+
+### Implementação local
+- `js/qr-rotas.js`: leitura dos cinco TXT originais, validação dos payloads, agrupamento por setor/rota, abas com contagem, identificação de origem, seleção global, por rota e individual.
+- `css/qr-rotas.css`: navegação e cartões responsivos.
+- `service-worker.js`: inclusão dos cinco TXT no cache estático e atualização para v50.
+- `tests/e2e/qr-rotas.test.js`: cobertura do inventário, agrupamento, seleção, troca de setor, recolhimento e viewport móvel.
+- Os arquivos TXT originais não são alterados. A leitura é feita no navegador; a seleção é temporária e não é persistida.
+- QR Sacas permanece inalterado. Não foi implementada geração ou impressão de etiquetas QR Rotas.
+
+### Inventário validado antes da implementação
+- Total: 884 payloads em cinco arquivos.
+- AM: 297 (AM1).
+- PM: 356 (PM1 + PM101).
+- SD: 136.
+- SDE: 56 (SDE1).
+- CHP: 25.
+- CPM: 14.
+- Nenhum assignment ou container_id duplicado na análise dos arquivos originais.
+
+### Publicação
+- Alterações mantidas localmente, sem commit ou push. Como os cinco TXT estão em `dados/qr-rotas/originais` e ainda não estão versionados, será necessário incluí-los no Git junto com a implementação para que o módulo carregue os dados no Vercel.

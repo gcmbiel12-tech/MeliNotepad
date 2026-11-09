@@ -4,31 +4,34 @@
   var Regras = NS.QRSacasRegras;
   var UI = NS.UI;
   var CHAVE = 'melinotepad_qr_sacas_v1';
+  function padrao() { return { versao: 1, rotas: [] }; }
+  function validarDados(dados) {
+    var erros = [];
+    if (!dados || dados.versao !== 1 || !Array.isArray(dados.rotas)) return ['estrutura principal inv\u00e1lida'];
+    var ids = Object.create(null);
+    dados.rotas.forEach(function (rota) {
+      if (!rota || typeof rota.id !== 'string' || !rota.id || typeof rota.nome !== 'string' || !rota.nome.trim() || !Array.isArray(rota.sacas)) {
+        erros.push('rota inv\u00e1lida'); return;
+      }
+      if (ids[rota.id]) erros.push('rota duplicada');
+      ids[rota.id] = true;
+      var nums = Object.create(null);
+      rota.sacas.forEach(function (saca) {
+        if (!saca || typeof saca.id !== 'string' || !saca.id || !Regras.numeroInteiro(saca.numero) ||
+            (saca.payload && (saca.payload.container_id === undefined || typeof saca.payload.facility_id !== 'string' ||
+            !Regras.numeroInteiro(saca.payload.assignment)))) erros.push('saca inv\u00e1lida na rota ' + rota.nome);
+        else if (nums[saca.numero]) erros.push('numera\u00e7\u00e3o duplicada na rota ' + rota.nome);
+        else nums[saca.numero] = true;
+      });
+    });
+    return erros;
+  }
   var store = NS.ModStore.criar({
     chave: CHAVE,
     rotulo: 'QR Sacas',
-    padrao: function () { return { versao: 1, rotas: [] }; },
-    validar: function (dados) {
-      var erros = [];
-      if (!dados || dados.versao !== 1 || !Array.isArray(dados.rotas)) return ['estrutura principal inválida'];
-      var ids = Object.create(null);
-      dados.rotas.forEach(function (rota) {
-        if (!rota || typeof rota.id !== 'string' || !rota.id || typeof rota.nome !== 'string' || !rota.nome.trim() || !Array.isArray(rota.sacas)) {
-          erros.push('rota inválida'); return;
-        }
-        if (ids[rota.id]) erros.push('rota duplicada');
-        ids[rota.id] = true;
-        var nums = Object.create(null);
-        rota.sacas.forEach(function (saca) {
-          if (!saca || typeof saca.id !== 'string' || !saca.id || !Regras.numeroInteiro(saca.numero) ||
-              (saca.payload && (saca.payload.container_id === undefined || typeof saca.payload.facility_id !== 'string' ||
-              !Regras.numeroInteiro(saca.payload.assignment)))) erros.push('saca inválida na rota ' + rota.nome);
-          else if (nums[saca.numero]) erros.push('numeração duplicada na rota ' + rota.nome);
-          else nums[saca.numero] = true;
-        });
-      });
-      return erros;
-    }
+    modulo: 'qr-sacas',
+    padrao: padrao,
+    validar: validarDados
   });
 
   var dados = store.carregar().dados;
@@ -945,5 +948,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
   else iniciar();
 
-  NS.QRSacas = { recarregar: function () { dados = store.carregar().dados; renderizar(); }, exportarBackup: exportarBackup };
+  NS.QRSacas = { recarregar: function () { dados = store.carregar().dados; renderizar(); }, exportarBackup: exportarBackup, padrao: padrao, validarDados: validarDados };
 })(window, document);

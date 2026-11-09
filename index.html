@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="css/modulos.css?v=29">
 <link rel="stylesheet" href="css/auth.css">
 <link rel="stylesheet" href="css/qr-sacas.css">
+<link rel="stylesheet" href="css/qr-rotas.css">
 </head>
 <body>
 
@@ -29,13 +30,12 @@
     <span id="save-status" class="save-status save-status--neutro" role="status" aria-live="polite" data-modulo-salvamento="NEX">Nenhuma alteração pendente</span>
     <button type="button" id="save-retry" class="botao botao--texto" hidden>Tentar salvar novamente</button>
   </div>
-  <nav class="nav-modulos" id="nav-modulos" aria-label="Navegacao do modulo atual" hidden>
-    <button type="button" id="nav-voltar-app" class="botao botao--texto nav-voltar-app" hidden>&#8592; In&#237;cio</button>
-  </nav>
+  <nav class="nav-modulos" id="nav-modulos" aria-label="Navegacao do modulo atual" hidden></nav>
   <div id="auth-header" class="auth-header" hidden>
-    <span id="auth-user-label" class="auth-header__usuario"></span>
-    <span id="auth-sync-status" class="auth-sync-status">Sincronização desligada</span>
-    <button type="button" id="auth-sync-toggle" class="botao botao--secundario">Sincronizar dados</button>
+    <span id="auth-user-label" class="auth-header__usuario" hidden></span>
+    <button type="button" id="nav-voltar-app" class="botao botao--texto nav-voltar-app" hidden>&#8592; Voltar</button>
+    <span id="auth-sync-status" class="auth-sync-status" hidden>Sincronização desligada</span>
+    <button type="button" id="auth-sync-toggle" class="botao botao--secundario" hidden>Sincronizar dados</button>
     <button type="button" id="auth-admin-toggle" class="botao botao--secundario" hidden>Solicitações de acesso</button>
     <button type="button" id="auth-signout" class="botao botao--texto">Sair</button>
   </div>
@@ -423,7 +423,7 @@
 
     <section class="cartao" aria-labelledby="titulo-backup">
       <h2 id="titulo-backup">Backup dos dados</h2>
-      <p class="texto-apoio">O MeliNotepad guarda os dados do NEX apenas neste navegador (LocalStorage). XPT e Intervalos têm backup próprio, em cada módulo. Limpar os dados do navegador apaga os registros, e os dados não sincronizam sozinhos entre dispositivos. Exporte um backup regularmente.</p>
+      <p class="texto-apoio">Exporte ou importe um backup dos dados do NEX.</p>
       <div class="acoes-form">
         <button type="button" id="btn-exportar-backup" class="botao botao--secundario">Exportar backup (JSON)</button>
         <button type="button" id="btn-importar-backup" class="botao botao--secundario">Importar backup (JSON)</button>
@@ -442,7 +442,7 @@
   <section id="modulo-xpt" class="modulo" hidden aria-label="XPT"><section id="tela-summary-xpt" class="tela-inicial-modulo" aria-labelledby="summary-xpt-titulo"><header class="tela-inicial-modulo__cabecalho"><p class="tela-inicial-modulo__eyebrow">MELINOTEPAD / XPT</p><h1 id="summary-xpt-titulo">Expedição operacional</h1><p class="texto-apoio">Acesse as operações, auditorias, carregamentos e relatórios do XPT.</p></header><div class="tela-inicial-modulo__grade"><article class="cartao tela-inicial-modulo__destaque"><p class="tela-inicial-modulo__eyebrow">OPERAÇÕES</p><h2>Operações e histórico</h2><p class="texto-apoio" id="summary-xpt-descricao">Inicie uma operação ou retome uma operação em andamento.</p><button type="button" class="botao botao--primario" id="summary-xpt-operacoes">Abrir operações</button></article><article class="cartao"><h2>Auditoria e carregamento</h2><p class="texto-apoio">Continue nas áreas existentes de gaiolas, ocorrências e veículos.</p><button type="button" class="botao botao--secundario" id="summary-xpt-auditoria">Abrir auditoria</button></article><article class="cartao"><h2>Relatórios</h2><p class="texto-apoio">Consulte relatórios da operação selecionada e do histórico.</p><button type="button" class="botao botao--secundario" id="summary-xpt-relatorios">Abrir relatórios</button></article></div></section><div id="xpt-app"></div></section>
 
   <!-- ======================= MÓDULO INTERVALOS ======================= -->
-  <section id="modulo-qr-sacas" class="modulo" hidden aria-label="QR Sacas"><div id="qr-sacas-app"></div></section>
+  <section id="modulo-qr-sacas" class="modulo" hidden aria-label="QR Codes"><nav class="qr-modulos-nav" role="tablist" aria-label="Tipos de QR Code"><button type="button" class="btn-nav" role="tab" id="qr-tab-sacas" aria-selected="true" aria-controls="qr-sacas-app" data-qr-tab="sacas">Sacas</button><button type="button" class="btn-nav" role="tab" id="qr-tab-rotas" aria-selected="false" aria-controls="qr-rotas-app" data-qr-tab="rotas">Rotas</button></nav><div id="qr-sacas-app" role="tabpanel" aria-labelledby="qr-tab-sacas"></div><div id="qr-rotas-app" role="tabpanel" aria-labelledby="qr-tab-rotas" hidden></div></section>
   <section id="modulo-intervalos" class="modulo" hidden aria-label="Controle de Intervalos"><section id="tela-summary-intervalos" class="tela-inicial-modulo" aria-labelledby="summary-intervalos-titulo"><header class="tela-inicial-modulo__cabecalho"><p class="tela-inicial-modulo__eyebrow">MELINOTEPAD / INTERVALOS</p><h1 id="summary-intervalos-titulo">Controle de intervalos</h1><p class="texto-apoio">Gerencie funcionários, intervalos ativos e histórico.</p></header><div class="tela-inicial-modulo__grade"><article class="cartao tela-inicial-modulo__destaque"><h2>Intervalos ativos</h2><p class="texto-apoio">Acompanhe os intervalos em andamento e os registros de funcionários.</p><button type="button" class="botao botao--primario" id="summary-intervalos-ativos">Abrir intervalos ativos</button></article><article class="cartao"><h2>Funcionários e histórico</h2><p class="texto-apoio">Acesse os cadastros e os registros anteriores.</p><button type="button" class="botao botao--secundario" id="summary-intervalos-cadastros">Abrir funcionários</button><button type="button" class="botao botao--secundario" id="summary-intervalos-historico">Abrir histórico</button></article></div></section><div id="intervalos-app"></div></section>
 
 </main>
@@ -541,6 +541,7 @@
 <script src="js/vendor/qrcode.js"></script>
 <script src="js/qr-sacas-regras.js"></script>
 <script src="js/qr-sacas.js"></script>
+<script src="js/qr-rotas.js"></script>
 <script src="js/intervalos-regras.js"></script>
 <script src="js/relatorios-historico.js"></script>
 <script src="js/app.js?v=26"></script>
@@ -551,6 +552,7 @@
 <script src="js/impressao.js"></script>
 <script src="js/xpt.js"></script>
 <script src="js/supabase-auth.js"></script>
+<script src="js/vendor/supabase-js-2.119.0.js"></script>
 <script src="js/supabase-sync.js"></script>
 <script src="js/auth-ui.js"></script>
 <script src="js/telas-iniciais.js?v=3"></script>

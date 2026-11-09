@@ -1,0 +1,37 @@
+/* QR Rotas — navegação por setor e seleção dos QR Codes originais. */
+#modulo-qr-sacas .qr-modulos-nav { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .25rem; }
+#modulo-qr-sacas .qr-modulos-nav .btn-nav[aria-selected="true"] { border-color: var(--cor-tinta,#292929); background: var(--cor-tinta,#292929); color: #fff; }
+#modulo-qr-sacas #qr-rotas-app { display: grid; gap: 1rem; min-width: 0; }
+#modulo-qr-sacas #qr-rotas-app[hidden], #modulo-qr-sacas #qr-sacas-app[hidden] { display: none !important; }
+#modulo-qr-sacas .qr-rotas__painel { display: grid; gap: .8rem; min-width: 0; }
+#modulo-qr-sacas .qr-rotas__painel h2, #modulo-qr-sacas .qr-rotas__setor-titulo { margin: 0; }
+#modulo-qr-sacas .qr-rotas__setores { display: flex; flex-wrap: wrap; gap: .5rem; min-width: 0; }
+#modulo-qr-sacas .qr-rotas__aba-setor { white-space: nowrap; }
+#modulo-qr-sacas .qr-rotas__aba-setor.is-ativo { border-color: var(--cor-tinta,#292929); background: var(--cor-tinta,#292929); color: #fff; }
+#modulo-qr-sacas .qr-rotas__setor-titulo { font-size: 1.05rem; }
+#modulo-qr-sacas .qr-rotas__status { margin: 0; padding: .7rem .8rem; border-radius: 9px; background: #f2f3f5; color: var(--cor-tinta,#292929); }
+#modulo-qr-sacas .qr-rotas__status.is-erro { background: #fff0ee; color: #922820; }
+#modulo-qr-sacas .qr-rotas__status[hidden] { display: none !important; }
+#modulo-qr-sacas .qr-rotas__controles { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem; }
+#modulo-qr-sacas .qr-rotas__controles p { margin: 0; }
+#modulo-qr-sacas .qr-rotas__acoes-globais { display: flex; flex-wrap: wrap; gap: .5rem; }
+#modulo-qr-sacas .qr-rotas__lista { display: grid; gap: .55rem; min-width: 0; }
+#modulo-qr-sacas .qr-rotas__card { padding: .25rem .75rem; }
+#modulo-qr-sacas .qr-rotas__selecao-rota { flex: 0 0 auto; width: 19px; height: 19px; margin: 0 .1rem 0 0; accent-color: var(--cor-azul,#2478df); }
+#modulo-qr-sacas .qr-rotas__toggle { width: 100%; }
+#modulo-qr-sacas .qr-rotas__conteudo { gap: .5rem; }
+#modulo-qr-sacas .qr-rotas__numeros { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .55rem; }
+#modulo-qr-sacas .qr-rotas__item { display: grid; justify-items: center; gap: .2rem; min-width: 48px; }
+#modulo-qr-sacas .qr-rotas__numero { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; min-height: 44px; padding: .45rem .7rem; border: 1px solid #d8d5cc; border-radius: .65rem; background: #fff; color: var(--cor-tinta,#292929); font: inherit; font-weight: 800; cursor: pointer; }
+#modulo-qr-sacas .qr-rotas__numero.is-selecionado { border-color: var(--cor-azul,#2478df); background: #eaf2ff; box-shadow: 0 0 0 1px var(--cor-azul,#2478df); }
+#modulo-qr-sacas .qr-rotas__numero:focus-visible { outline: 3px solid rgba(36,120,223,.25); outline-offset: 2px; }
+#modulo-qr-sacas .qr-rotas__origem { max-width: 64px; overflow: hidden; color: var(--cor-texto-secundario,#686868); font-size: .66rem; line-height: 1.1; text-overflow: ellipsis; }
+@media (max-width: 600px) {
+  #modulo-qr-sacas .qr-rotas__setores { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); }
+  #modulo-qr-sacas .qr-rotas__aba-setor { padding-inline: .35rem; font-size: .85rem; }
+  #modulo-qr-sacas .qr-rotas__controles { align-items: stretch; }
+  #modulo-qr-sacas .qr-rotas__acoes-globais { display: grid; grid-template-columns: 1fr; width: 100%; }
+  #modulo-qr-sacas .qr-rotas__acoes-globais .botao { width: 100%; }
+  #modulo-qr-sacas .qr-rotas__card { padding: .2rem .5rem; }
+  #modulo-qr-sacas .qr-rotas__numero { min-width: 44px; min-height: 44px; }
+}

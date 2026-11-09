@@ -5,7 +5,8 @@
   var MODULOS = {
     nex: { nome: 'NEX', chave: (NS.Constants && NS.Constants.STORAGE_KEY) || 'melinotepad_data_v1' },
     xpt: { nome: 'XPT', chave: 'melinotepad_xpt_v1' },
-    intervalos: { nome: 'Intervalos', chave: 'melinotepad_intervalos_v1' }
+    intervalos: { nome: 'Intervalos', chave: 'melinotepad_intervalos_v1' },
+    'qr-sacas': { nome: 'QR Sacas', chave: 'melinotepad_qr_sacas_v1' }
   };
   var projeto = String((global.MeliNotepadConfig || {}).supabaseUrl || 'local').replace(/[^a-z0-9]/gi, '_').slice(-50);
   var CHAVE_ATIVADOS = 'melinotepad_sync_enabled_v1_' + projeto;
@@ -19,6 +20,14 @@
   var iniciado = false;
   var analisando = false;
   var reconciliando = false;
+  var reconciliacaoPendente = false;
+  var realtimeClient = null;
+  var realtimeChannel = null;
+  var connectingRealtime = false;
+  var realtimeTimer = null;
+  var tokenTimer = null;
+  var reconcileTimer = null;
+  var reconnectAttempts = 0;
   var panel, list, message, status;
 
   function lerObjeto(chave, padrao) {
@@ -57,6 +66,7 @@
     if (!existe || !dados) return true;
     if (modulo === 'nex') return !dados.currentSession && Array.isArray(dados.history) && dados.history.length === 0;
     if (modulo === 'xpt') return Array.isArray(dados.operacoes) && dados.operacoes.length === 0;
+    if (modulo === 'qr-sacas') return Array.isArray(dados.rotas) && dados.rotas.length === 0;
     return Array.isArray(dados.funcionarios) && dados.funcionarios.length === 0
       && Array.isArray(dados.intervalos) && dados.intervalos.length === 0;
   }
@@ -65,6 +75,7 @@
     if (modulo === 'nex') return !!(NS.Storage && NS.Storage.validarDados(dados).valido);
     if (modulo === 'xpt') return !!(NS.XptRegras && NS.XptRegras.validarDados(dados).length === 0);
     if (modulo === 'intervalos') return !!(NS.IntervalosRegras && NS.IntervalosRegras.validarDados(dados).length === 0);
+    if (modulo === 'qr-sacas') return !!(NS.QRSacas && NS.QRSacas.validarDados(dados).length === 0);
     return false;
   }
   function temFotos(valor, chave) {
@@ -130,20 +141,12 @@
   function atualizarAviso() {
     var aviso = document.getElementById('auth-local-data-warning');
     if (!aviso) return;
-    var ativos = Object.keys(ativados).filter(function (m) { return ativados[m] === true; });
-    var nomes = ativos.map(function (m) { return MODULOS[m] && MODULOS[m].nome; }).filter(Boolean);
-    var xptFotoLocal = false;
-    if (MODULOS.xpt) {
-      var x = estadoLocal('xpt');
-      xptFotoLocal = !x.erro && temFotos(x.dados, '');
-    }
     if (!nomes.length) {
-      aviso.textContent = 'Autenticação ativa. Os dados operacionais continuam locais; a sincronização está desligada.';
+      aviso.hidden = false;
+      aviso.textContent = 'Os dados operacionais continuam locais.';
       return;
     }
-    aviso.textContent = 'Sincronização ativa: ' + nomes.join(', ') + '.'
-      + (xptFotoLocal && ativos.indexOf('xpt') === -1 ? ' XPT contém fotos locais; ative a sincronização do módulo XPT para transferi-las.' : '')
-      + ' Se houver conflito entre dispositivos, o salvamento é bloqueado para evitar sobrescrita silenciosa.';
+    aviso.hidden = true;
   }
   function carregarRemoto(modulo) {
     return A.rpc('get_module_snapshot', { p_module_name: modulo });
@@ -164,7 +167,7 @@
     ativados[modulo] = true;
     gravarObjeto(CHAVE_ATIVADOS, ativados);
     guardarMeta(modulo, versao, localHash);
-    setStatus('Sincronização ativa: ' + MODULOS[modulo].nome, 'ok');
+    setStatus('Sincroniza\u00e7\u00e3o ativa', 'ok');
   }
   function desativar(modulo) {
     ativados[modulo] = false;
@@ -203,6 +206,7 @@
       botao(acoes, 'Manter só local', 'local-only', item.modulo);
     } else if (item.state === 'local-only') {
       botao(acoes, 'Enviar dados locais', 'local', item.modulo);
+      botao(acoes, 'Iniciar vazio na nuvem', 'empty-cloud', item.modulo);
       botao(acoes, 'Manter só local', 'local-only', item.modulo);
     } else if (item.state === 'conflict') {
       botao(acoes, 'Enviar local (substituir nuvem)', 'local', item.modulo);
@@ -298,6 +302,18 @@
   function escreverLocal(modulo, dados) {
     global.localStorage.setItem(MODULOS[modulo].chave, JSON.stringify(dados));
   }
+  function estruturaVazia(modulo) {
+    var dados;
+    if (modulo === 'nex' && NS.Storage && NS.Storage.estruturaVazia) dados = NS.Storage.estruturaVazia();
+    else if (modulo === 'xpt' && NS.XptRegras && NS.XptRegras.padrao) dados = NS.XptRegras.padrao();
+    else if (modulo === 'intervalos' && NS.IntervalosRegras && NS.IntervalosRegras.padrao) dados = NS.IntervalosRegras.padrao();
+    else if (modulo === 'qr-sacas' && NS.QRSacas && NS.QRSacas.padrao) dados = NS.QRSacas.padrao();
+    else throw new Error('A estrutura vazia de ' + MODULOS[modulo].nome + ' nao esta disponivel.');
+    if (!validarPayload(modulo, dados) || !vazio(modulo, dados, true)) {
+      throw new Error('A estrutura inicial de ' + MODULOS[modulo].nome + ' nao passou pela validacao de dados vazios.');
+    }
+    return dados;
+  }
   function resolver(modulo, acao) {
     if (!MODULOS[modulo] || resolvendo[modulo]) return;
     resolvendo[modulo] = true;
@@ -317,6 +333,21 @@
         setStatus('Somente local: ' + MODULOS[modulo].nome, 'pendente');
         definirMensagem(MODULOS[modulo].nome + ' permanecerá somente neste aparelho. Os outros módulos não são afetados.');
         return;
+      }
+      if (acao === 'empty-cloud') {
+        if (vazio(modulo, local.dados, local.existe)) throw new Error('N\u00e3o h\u00e1 dados locais antigos para preservar.');
+        if (!global.confirm('Iniciar ' + MODULOS[modulo].nome + ' vazio na nuvem? Uma c\u00f3pia dos dados locais ser\u00e1 preservada neste aparelho e o m\u00f3dulo local ser\u00e1 iniciado vazio.')) {
+          definirMensagem('Opera\u00e7\u00e3o cancelada. Os dados locais e a nuvem n\u00e3o foram alterados.');
+          return;
+        }
+        var dadosVazios = estruturaVazia(modulo);
+        guardarBackupLocal(modulo, local.dados);
+        return salvarRemoto(modulo, Number(remoto.version) || 0, dadosVazios).then(function (resultado) {
+          escreverLocal(modulo, dadosVazios);
+          marcarAtivo(modulo, Number(resultado.version), hash(estavel(dadosVazios)));
+          definirMensagem(MODULOS[modulo].nome + ' iniciado vazio na nuvem. A c\u00f3pia dos dados anteriores foi preservada neste aparelho. Recarregando.');
+          global.setTimeout(function () { global.location.reload(); }, 250);
+        });
       }
       if (acao === 'ativar') {
         var v = Number(remoto.version) || 0;
@@ -434,6 +465,10 @@
           });
         }
         var hashLocalAnterior = anterior.localHash;
+        if (vRemoto > Number(anterior.version) && remoto.payload && estavel(local.dados) === estavel(remoto.payload)) {
+          guardarMeta(modulo, vRemoto, local.hash);
+          return modulo === 'xpt' ? sincronizarFotosXpt(local.dados) : undefined;
+        }
         if (vRemoto === Number(anterior.version) && local.hash === hashLocalAnterior) {
           versoesRemotas[modulo] = vRemoto;
           return modulo === 'xpt' ? sincronizarFotosXpt(local.dados) : undefined;
@@ -443,7 +478,8 @@
             if (!vazio(modulo, local.dados, local.existe)) guardarBackupLocal(modulo, local.dados);
             escreverLocal(modulo, remoto.payload);
             guardarMeta(modulo, vRemoto, hash(estavel(remoto.payload)));
-            return 'reload';
+            notificarModuloAtualizado(modulo);
+            return 'applied';
           });
         }
         if (vRemoto === Number(anterior.version) && local.hash !== hashLocalAnterior) {
@@ -464,12 +500,146 @@
         if (panel) panel.hidden = false;
       });
     })).then(function (resultados) {
-      if (resultados.indexOf('reload') !== -1) global.location.reload();
       atualizarAviso();
     }).catch(function (e) {
       setStatus('Nuvem indisponível', 'erro');
       definirMensagem('Não foi possível verificar os módulos sincronizados: ' + e.message, true);
-    }).finally(function () { reconciliando = false; });
+    }).finally(function () {
+      reconciliando = false;
+      if (reconciliacaoPendente && iniciado) {
+        reconciliacaoPendente = false;
+        solicitarReconciliacao();
+      }
+    });
+  }
+  function notificarModuloAtualizado(modulo) {
+    if (!global.document || !global.document.dispatchEvent || typeof global.CustomEvent !== 'function') return;
+    global.document.dispatchEvent(new global.CustomEvent('melios:remote-change', { detail: { module: modulo } }));
+  }
+  function solicitarReconciliacao() {
+    if (!iniciado) return;
+    if (reconciliando) {
+      reconciliacaoPendente = true;
+      return;
+    }
+    if (reconcileTimer) global.clearTimeout(reconcileTimer);
+    reconcileTimer = global.setTimeout(function () {
+      reconcileTimer = null;
+      if (iniciado) reconciliarAtivos();
+    }, 180);
+  }
+  function prepararModulosCompartilhados() {
+    var lista = ['nex', 'xpt', 'intervalos'];
+    return Promise.all(lista.map(function (modulo) {
+      if (ativados[modulo] === true || ativados[modulo] === false) return false;
+      return Promise.all([Promise.resolve(estadoLocal(modulo)), carregarRemoto(modulo)]).then(function (partes) {
+        if (!iniciado) return false;
+        var local = partes[0], remoto = partes[1];
+        if (local.erro) throw new Error(local.erro);
+        if (local.existe && !validarPayload(modulo, local.dados)) throw new Error('Os dados locais não passam pela validação do módulo.');
+        var vRemoto = Number(remoto.version) || 0;
+        if (vRemoto > 0 && !validarPayload(modulo, remoto.payload)) throw new Error('O snapshot remoto não passa pela validação do módulo.');
+        var localVazio = vazio(modulo, local.dados, local.existe);
+        if (vRemoto > 0 && localVazio) {
+          return (modulo === 'xpt' ? sincronizarFotosXpt(remoto.payload) : Promise.resolve()).then(function () {
+            escreverLocal(modulo, remoto.payload);
+            marcarAtivo(modulo, vRemoto, hash(estavel(remoto.payload)));
+            notificarModuloAtualizado(modulo);
+            return false;
+          });
+        }
+        if (vRemoto > 0 && estavel(local.dados) === estavel(remoto.payload)) {
+          marcarAtivo(modulo, vRemoto, local.hash);
+          return false;
+        }
+        if (vRemoto === 0 && localVazio) {
+          marcarAtivo(modulo, 0, local.hash);
+          return false;
+        }
+        if (vRemoto > 0 && !localVazio) {
+          setStatus('Conflito: ' + MODULOS[modulo].nome, 'erro');
+          definirMensagem('Este aparelho possui dados locais diferentes dos dados compartilhados de ' + MODULOS[modulo].nome + '. Nada foi substituído; abra “Sincronizar dados” para comparar as versões.', true);
+        }
+        // Dados locais sem snapshot remoto exigem uma escolha explícita na primeira ativação.
+        return false;
+      }).catch(function (e) {
+        setStatus('Sincronização pendente: ' + MODULOS[modulo].nome, 'erro');
+        definirMensagem('Não foi possível preparar ' + MODULOS[modulo].nome + ': ' + e.message, true);
+        return false;
+      });
+    }));
+  }
+  function removerCanalRealtime() {
+    var canal = realtimeChannel;
+    realtimeChannel = null;
+    if (canal && realtimeClient) {
+      try { realtimeClient.removeChannel(canal).catch(function () {}); } catch (e) { /* canal já encerrado */ }
+    }
+  }
+  function agendarReconexaoRealtime() {
+    if (!iniciado || realtimeTimer) return;
+    var atraso = Math.min(30000, 1000 * Math.pow(2, reconnectAttempts));
+    reconnectAttempts = Math.min(reconnectAttempts + 1, 5);
+    realtimeTimer = global.setTimeout(function () {
+      realtimeTimer = null;
+      conectarRealtime();
+    }, atraso);
+  }
+  function conectarRealtime() {
+    if (!iniciado || !A || !A.configurado() || connectingRealtime) return Promise.resolve();
+    if (realtimeChannel && realtimeClient) {
+      return A.sessaoAtual().then(function (sessao) {
+        if (iniciado && sessao && sessao.access_token) realtimeClient.realtime.setAuth(sessao.access_token);
+      }).catch(function () {
+        setStatus('Sessão indisponível; verifique seu acesso', 'erro');
+      });
+    }
+    if (!global.supabase || typeof global.supabase.createClient !== 'function') {
+      setStatus('Biblioteca de tempo real indisponível', 'erro');
+      agendarReconexaoRealtime();
+      return Promise.resolve();
+    }
+    connectingRealtime = true;
+    return A.sessaoAtual().then(function (sessao) {
+      if (!iniciado) return;
+      if (!sessao || !sessao.access_token) throw new Error('Sessão não disponível para o canal em tempo real.');
+      if (!realtimeClient) {
+        var cfg = global.MeliNotepadConfig || {};
+        realtimeClient = global.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+          realtime: { params: { eventsPerSecond: 10 } }
+        });
+      }
+      removerCanalRealtime();
+      realtimeClient.realtime.setAuth(sessao.access_token);
+      realtimeChannel = realtimeClient.channel('melinotepad-module-snapshots')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'module_snapshots', filter: 'module_name=neq.qr-sacas' }, function (evento) {
+          var registro = evento && (evento.new || evento.old);
+          var modulo = registro && registro.module_name;
+          if (!iniciado || !modulo || modulo === 'qr-sacas' || !ativados[modulo]) return;
+          solicitarReconciliacao();
+        })
+        .subscribe(function (estado) {
+          if (!iniciado) return;
+          if (estado === 'SUBSCRIBED') {
+            reconnectAttempts = 0;
+            setStatus('Tempo real conectado', 'ok');
+            solicitarReconciliacao();
+          } else if (estado === 'CHANNEL_ERROR' || estado === 'TIMED_OUT' || estado === 'CLOSED') {
+            setStatus('Tempo real desconectado; reconectando…', 'pendente');
+            removerCanalRealtime();
+            agendarReconexaoRealtime();
+          }
+        });
+    }).catch(function (e) {
+      if (!iniciado) return;
+      setStatus('Tempo real indisponível; reconectando…', 'pendente');
+      definirMensagem('A sincronização automática tentará se reconectar. ' + e.message, true);
+      removerCanalRealtime();
+      agendarReconexaoRealtime();
+    }).finally(function () {
+      connectingRealtime = false;
+    });
   }
   function abrirPainel() {
     if (!panel) return;
@@ -477,13 +647,35 @@
     if (!panel.hidden) analisar().catch(function () {});
   }
   function iniciar() {
+    if (iniciado) return;
     iniciado = true;
-    setStatus('Verificando sincronização…', 'pendente');
-    reconciliarAtivos();
+    setStatus('Preparando sincronização automática…', 'pendente');
+    prepararModulosCompartilhados().then(function () {
+      if (!iniciado) return;
+      reconciliarAtivos();
+      conectarRealtime();
+      if (tokenTimer) global.clearInterval(tokenTimer);
+      tokenTimer = global.setInterval(function () {
+        if (!iniciado || !realtimeClient) return;
+        A.sessaoAtual().then(function (sessao) {
+          if (iniciado && sessao && sessao.access_token) realtimeClient.realtime.setAuth(sessao.access_token);
+        }).catch(function () {
+          setStatus('Sessão indisponível; verifique seu acesso', 'erro');
+        });
+      }, 60000);
+    });
   }
   function parar() {
     iniciado = false;
     Object.keys(timers).forEach(function (m) { if (timers[m]) global.clearTimeout(timers[m]); timers[m] = null; });
+    if (realtimeTimer) global.clearTimeout(realtimeTimer);
+    if (reconcileTimer) global.clearTimeout(reconcileTimer);
+    if (tokenTimer) global.clearInterval(tokenTimer);
+    realtimeTimer = reconcileTimer = tokenTimer = null;
+    removerCanalRealtime();
+    if (realtimeClient) {
+      try { realtimeClient.removeAllChannels().catch(function () {}); } catch (e) { /* cliente já encerrado */ }
+    }
     if (panel) panel.hidden = true;
     setStatus('Sincronização pausada', '');
   }
@@ -515,9 +707,21 @@
       // Mudança de outro separador não é reenviada imediatamente: quem gravou
       // já dispara o evento local. Evita duas abas competirem pela mesma versão.
     });
-    global.addEventListener('focus', function () { if (iniciado) reconciliarAtivos(); });
+    global.addEventListener('focus', function () { if (iniciado) solicitarReconciliacao(); });
+    global.addEventListener('online', function () {
+      if (!iniciado) return;
+      reconnectAttempts = 0;
+      conectarRealtime();
+      solicitarReconciliacao();
+    });
+    global.addEventListener('offline', function () {
+      if (iniciado) setStatus('Sem conexão; aguardando reconexão automática', 'pendente');
+    });
     global.document.addEventListener('visibilitychange', function () {
-      if (iniciado && !global.document.hidden) reconciliarAtivos();
+      if (iniciado && !global.document.hidden) {
+        conectarRealtime();
+        solicitarReconciliacao();
+      }
     });
   }
 

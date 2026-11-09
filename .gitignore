@@ -18,3 +18,4 @@ tests/test-results/
 # backups operacionais locais de QR Sacas (nao versionar)
 /dados/qr-sacas/*
 !/dados/qr-sacas/README.md
+!/dados/qr-sacas/Sacas-1-200.txt
