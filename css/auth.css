@@ -50,8 +50,9 @@
   .auth-panel,
   .auth-admin-panel { width: min(100% - 1rem, 1100px); margin: .75rem auto; }
   .auth-grid { grid-template-columns: minmax(0, 1fr); }
-  .auth-header { justify-content: flex-start; width: 100%; }
-  .auth-header__usuario { max-width: none; width: 100%; }
+  .auth-header { flex: 1 0 100%; justify-content: flex-end; width: 100%; box-sizing: border-box; }
+  .auth-header__usuario { max-width: none; width: auto; margin-right: auto; }
+  #auth-signout { margin-left: auto; }
   .auth-pending-item { align-items: stretch; }
   .auth-pending-item__acoes { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
   .auth-pending-item__acoes .botao { width: 100%; white-space: normal; }
