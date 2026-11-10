@@ -262,21 +262,23 @@
       throw e;
     }).finally(function () { analisando = false; });
   }
-  function guardarBackupLocal(modulo, dados) {
+  function guardarBackupLocal(modulo, dados, baixarArquivo) {
     if (dados === null || dados === undefined) return;
     var chave = 'melinotepad_sync_backup_' + modulo + '_' + Date.now();
     var backup = { criadoEm: new Date().toISOString(), modulo: modulo, dados: dados };
     try {
       global.localStorage.setItem(chave, JSON.stringify(backup));
-      try {
-        var blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-        var url = global.URL.createObjectURL(blob);
-        var link = document.createElement('a');
-        link.href = url;
-        link.download = 'melinotepad-backup-antes-da-sincronizacao-' + modulo + '-' + Date.now() + '.json';
-        document.body.appendChild(link); link.click(); link.remove();
-        global.setTimeout(function () { global.URL.revokeObjectURL(url); }, 1000);
-      } catch (downloadError) { /* a cópia no armazenamento local já foi preservada */ }
+      if (baixarArquivo !== false) {
+        try {
+          var blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+          var url = global.URL.createObjectURL(blob);
+          var link = document.createElement('a');
+          link.href = url;
+          link.download = 'melinotepad-backup-antes-da-sincronizacao-' + modulo + '-' + Date.now() + '.json';
+          document.body.appendChild(link); link.click(); link.remove();
+          global.setTimeout(function () { global.URL.revokeObjectURL(url); }, 1000);
+        } catch (downloadError) { /* a cópia no armazenamento local já foi preservada */ }
+      }
     } catch (e) {
       throw new Error('Não foi possível preservar o backup local neste navegador. Exporte o backup do módulo antes de substituir os dados.');
     }
@@ -476,7 +478,7 @@
         }
         if (vRemoto > Number(anterior.version) && local.hash === hashLocalAnterior && remoto.payload) {
           return (modulo === 'xpt' ? sincronizarFotosXpt(remoto.payload) : Promise.resolve()).then(function () {
-            if (!vazio(modulo, local.dados, local.existe)) guardarBackupLocal(modulo, local.dados);
+            if (!vazio(modulo, local.dados, local.existe)) guardarBackupLocal(modulo, local.dados, false);
             escreverLocal(modulo, remoto.payload);
             guardarMeta(modulo, vRemoto, hash(estavel(remoto.payload)));
             notificarModuloAtualizado(modulo);

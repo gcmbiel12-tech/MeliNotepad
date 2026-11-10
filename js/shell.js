@@ -11,6 +11,7 @@
   var CHAVE_UI = 'melinotepad_ui_v1';
   var atual = null;
   var historicoModulos = [];
+  var urlAplicacao = global.location.href;
 
   function navegar(nome) {
     if (MODULOS.indexOf(nome) < 0) nome = 'app';
@@ -63,7 +64,20 @@
     if (global.location.hash !== '#' + nome && global.history && global.history.replaceState) {
       global.history.replaceState(null, '', '#' + nome);
     }
+    urlAplicacao = global.location.href;
     if (mudou) document.dispatchEvent(new CustomEvent('melios:modulo', { detail: { modulo: nome } }));
+  }
+
+  function protegerNavegacaoDoApp() {
+    if (!global.history || !global.history.pushState) return;
+    urlAplicacao = global.location.href;
+    global.history.pushState({ melinotepad: true }, '', urlAplicacao);
+    global.addEventListener('popstate', function () {
+      // Mantém o documento do aplicativo aberto; o voltar do navegador percorre
+      // os módulos visitados e, na tela inicial, permanece no MeliNotepad.
+      global.history.pushState({ melinotepad: true }, '', urlAplicacao);
+      if (historicoModulos.length) voltarModulo();
+    });
   }
 
   function atualizarOffsetsFixos() {
@@ -92,6 +106,7 @@
       if (abasNex) observador.observe(abasNex);
     }
     ativar(moduloDoHash() || 'app');
+    protegerNavegacaoDoApp();
     atualizarOffsetsFixos();
     global.requestAnimationFrame(atualizarOffsetsFixos);
   }

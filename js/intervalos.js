@@ -494,6 +494,25 @@
     copiarTexto(textoWhatsApp(filtrarHistorico(), 'Histórico de intervalos', instante));
   }
 
+  function excluirHistorico() {
+    recarregar();
+    var quantidade = estado.intervalos.filter(function (i) { return i.status === 'encerrado'; }).length;
+    if (!quantidade) {
+      UI.avisar('Não há intervalos encerrados para excluir.', 'info');
+      return;
+    }
+    if (!global.confirm('Excluir todo o histórico de intervalos (' + quantidade + ' registro(s))? Os intervalos ativos e os cadastros de funcionários serão preservados. Esta ação não pode ser desfeita.')) return;
+    var r = mutar(function (d) {
+      var antes = d.intervalos.length;
+      d.intervalos = d.intervalos.filter(function (i) { return i.status !== 'encerrado'; });
+      return antes - d.intervalos.length;
+    });
+    if (r) {
+      renderTudo(true);
+      UI.avisar(r.retorno + ' registro(s) do histórico excluído(s).', 'sucesso');
+    }
+  }
+
   function importar(arquivo) {
     var leitor = new FileReader();
     leitor.onload = function () {
@@ -584,7 +603,8 @@
     el.s_historico = h('section', { id: 'interv-historico', class: 'modulo', hidden: true }, [
       h('div', { class: 'cartao' }, [h('h3', { text: 'Histórico de intervalos' }), el.relatorioHist,
           h('div', { class: 'acoes-form interv-acoes-compartilhar' }, [
-            h('button', { type: 'button', class: 'botao botao--secundario', id: 'iv-copiar-historico', text: 'Copiar histórico para WhatsApp', onclick: copiarHistoricoWhatsApp })
+            h('button', { type: 'button', class: 'botao botao--secundario', id: 'iv-copiar-historico', text: 'Copiar histórico para WhatsApp', onclick: copiarHistoricoWhatsApp }),
+            h('button', { type: 'button', class: 'botao botao--perigo', id: 'iv-excluir-historico', text: 'Excluir histórico', onclick: excluirHistorico })
           ]),
           h('div', { class: 'interv-filtros' }, [UI.campo('Funcionário', el.fFunc), UI.campo('Período da saída', el.fPeriodo), UI.campo('Data da saída', el.fData), UI.campo('De', el.fInicio), UI.campo('Até', el.fFim), UI.campo('Buscar funcionário', el.fBusca), UI.campo('Setor', el.fSetor),
           h('button', { type: 'button', class: 'botao botao--texto', id: 'hs-limpar', text: 'Limpar filtros', onclick: function () { ui.filtro = { func: '', periodo: 'todos', data: '', inicio: '', fim: '', setor: '*', busca: '' }; renderHistorico(); } })]),
