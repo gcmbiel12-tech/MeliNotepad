@@ -316,15 +316,16 @@
 
   function obterEstiloImpressao(formato, tamanho) {
     if (formato === 'zebra') {
-      var alturaZebra = tamanho === 'pequeno' ? 30 : 40;
-      var qrZebra = tamanho === 'pequeno' ? 19 : 27;
-      var fonteZebra = tamanho === 'pequeno' ? 9 : 12;
+      var larguraZebra = 100;
+      var alturaZebra = tamanho === 'pequeno' ? 50 : 150;
+      var qrZebra = tamanho === 'pequeno' ? 36 : 90;
+      var fonteZebra = tamanho === 'pequeno' ? 16 : 20;
       return {
-        css: '@page{size:50mm ' + alturaZebra + 'mm;margin:0}' +
+        css: '@page{size:' + larguraZebra + 'mm ' + alturaZebra + 'mm;margin:0}' +
           '*{box-sizing:border-box}' +
-          'html,body{width:50mm;margin:0;padding:0;background:#fff;color:#000;font-family:Arial,sans-serif}' +
-          '.folha{width:50mm;margin:0;padding:0}' +
-          '.etiqueta{width:50mm;height:' + alturaZebra + 'mm;margin:0;padding:1.5mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm;overflow:hidden;break-after:page;break-inside:avoid;background:#fff}' +
+          'html,body{width:' + larguraZebra + 'mm;margin:0;padding:0;background:#fff;color:#000;font-family:Arial,sans-serif}' +
+          '.folha{width:' + larguraZebra + 'mm;margin:0;padding:0}' +
+          '.etiqueta{width:' + larguraZebra + 'mm;height:' + alturaZebra + 'mm;margin:0;padding:3mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2mm;overflow:hidden;break-after:page;break-inside:avoid;background:#fff}' +
           '.etiqueta:last-child{break-after:auto}' +
           '.etiqueta svg{display:block;width:' + qrZebra + 'mm;height:' + qrZebra + 'mm;flex:0 0 auto}' +
           '.identificacao{display:block;margin:0;font-size:' + fonteZebra + 'pt;font-weight:800;line-height:1;text-align:center;white-space:nowrap}' +
@@ -523,6 +524,14 @@
     });
     grupoTamanho.appendChild(tamanho);
     configuracoes.appendChild(grupoTamanho);
+
+    function atualizarOpcoesTamanho() {
+      var zebra = formato.value === 'zebra';
+      tamanho.options[0].textContent = zebra ? '100 x 50 mm' : 'Pequeno';
+      tamanho.options[1].textContent = zebra ? '100 x 150 mm' : 'M\u00e9dio';
+    }
+    formato.addEventListener('change', atualizarOpcoesTamanho);
+    atualizarOpcoesTamanho();
     impressao.appendChild(configuracoes);
 
     var imprimir = botao('Imprimir selecionados', 'botao--primario qr-rotas__botao-imprimir', imprimirSelecionados);

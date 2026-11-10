@@ -125,8 +125,8 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8743') + '/index.html';
       ['grade', 'medio', /repeat\(3,64mm\)/, /width:43mm;height:43mm/],
       ['grande', 'pequeno', /width:105mm;height:105mm/],
       ['grande', 'medio', /width:145mm;height:145mm/],
-      ['zebra', 'pequeno', /size:50mm 30mm/, /width:19mm;height:19mm/],
-      ['zebra', 'medio', /size:50mm 40mm/, /width:27mm;height:27mm/]
+      ['zebra', 'pequeno', /size:100mm 50mm/, /width:36mm;height:36mm/],
+      ['zebra', 'medio', /size:100mm 150mm/, /width:90mm;height:90mm/]
     ];
     for (const [formato, tamanho, regraFormato, regraQr] of configuracoesImpressao) {
       await page.locator('#qr-rotas-formato').selectOption(formato);
@@ -138,6 +138,9 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8743') + '/index.html';
       assert.doesNotMatch(htmlImpressao, /class="rota"|>ROTA</, 'não deve imprimir título de rota');
       assert.match(htmlImpressao, regraFormato, 'formato e dimensões da folha devem corresponder à opção');
       if (regraQr) assert.match(htmlImpressao, regraQr, 'tamanho do QR deve corresponder à opção');
+      if (formato === 'zebra') {
+        assert.match(htmlImpressao, tamanho === 'pequeno' ? /font-size:16pt/ : /font-size:20pt/, 'a fonte deve estar maior nas etiquetas Zebra');
+      }
     }
     assert.equal(await page.locator('#qr-rotas-resumo').innerText(), '1 de 884 QR Codes selecionados', 'imprimir não deve alterar a seleção');
     await page.locator('#qr-rotas-limpar').click();
