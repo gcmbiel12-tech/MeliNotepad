@@ -986,3 +986,56 @@ Foi adicionada preparação de impressão a partir da seleção temporária exis
 - O teste E2E dedicado tests/e2e/auth-session-reload.test.js valida a persistência da sessão compartilhada após recarregar a página.
 - tests/unit/supabase-auth.test.js cobre armazenamento persistente, migração de sessão anterior, renovação, logout e callbacks.
 - A inicialização da sincronização também teve uma referência não declarada (nomes) corrigida: agora a indicação de dados locais considera os módulos realmente ativados.
+
+
+---
+
+## Consolidação de conversas antigas — decisões e verificações pendentes (10/11/2026)
+
+O registro abaixo foi extraído dos resumos de conversas do projeto disponíveis nesta sessão, não de transcrições integrais. Ele preserva os pontos identificáveis sem afirmar resultados que não puderam ser comprovados.
+
+### Conversas gerais de melhorias
+
+- Foram solicitados ajustes para reduzir textos técnicos redundantes sobre acesso compartilhado e sincronização, reorganizar o cabeçalho e posicionar a ação de voltar/início à direita, próxima de Sair.
+- Foi solicitada revisão completa da tradução da interface.
+- Foi relatado que o botão Voltar em celular podia sair do aplicativo quando o usuário pretendia retornar à aba/tela inicial. O comportamento final deve ser conferido no código e no navegador; o resumo da conversa não comprova sozinho a validação definitiva.
+- Também foi relatado que o botão de voltar ainda permanecia à esquerda após um ajuste visual. Confirmar a posição atual antes de qualquer nova alteração.
+
+### Intervalos
+
+- Solicitação registrada: incluir uma opção simples para excluir o histórico de intervalos.
+- Solicitação registrada: sincronizar automaticamente novos intervalos entre computador e celular, sem exigir atualização manual e sem exibir download ao usuário.
+- O histórico deve distinguir a exclusão de registros históricos da exclusão/alteração de dados operacionais atuais. A implementação e a proteção por confirmação precisam ser conferidas antes de considerar a tarefa concluída.
+
+### QR Rotas
+
+- Foram solicitados ajustes de legibilidade do texto da rota/assignment nos QR Codes impressos e refinamento do layout da folha.
+- Os formatos acordados são Grade A4, Grande A4 e etiqueta Zebra ZD411, cada um com tamanhos Pequeno e Médio. Não é necessário imprimir a palavra Rota; deve aparecer a identificação operacional, por exemplo A2_AM1.
+- A normalização visual acordada: AM1 e AM101 aparecem na aba AM; PM1 e PM101 na aba PM; SDE1 na aba SDE. A origem original deve continuar preservada para não mesclar payloads distintos.
+- A seleção por setor, rota e QR individual deve ser cumulativa entre setores; “Selecionar todos” limita-se ao setor aberto e “Limpar seleção” é global.
+- Os resumos das conversas indicam que houve implementação e pedidos de commit/push em etapas de QR, mas não constituem evidência suficiente para atestar o estado remoto atual de cada alteração. O código, Git e publicação devem ser usados para confirmar.
+
+### Limites desta consolidação
+
+- Os documentos já continham um histórico técnico extenso até 09/11/2026, incluindo QR Rotas, sincronização Realtime, atualização do Service Worker e persistência de sessão.
+- Não foi possível recuperar por esta sessão o texto integral de todos os chats antigos; os resumos disponíveis não contêm cada detalhe, arquivo alterado, teste ou resultado de publicação.
+- Portanto, não excluir conversas antigas ainda se a exigência for preservar absolutamente todo o conteúdo. Antes da exclusão, é necessário exportar/consultar as transcrições integrais e comparar com estes dois documentos.
+- Nenhum código de aplicação foi alterado nesta consolidação. Nenhum commit, push, deploy, migração ou exclusão de conversa foi executado.
+
+## Implementação — Recebimento XPT — 13/11/2026
+
+### Arquivos envolvidos
+
+- js/xpt-recebimento.js: interface, scanner, bloqueio de duplicidade, remoção de leitura, finalização, cópia tabulada e relatório para impressão/PDF.
+- js/xpt.js e js/xpt-regras.js: integração da aba e validação compatível com o formato anterior do XPT.
+- js/supabase-sync.js: recebimentos passam a contar como dados XPT ao avaliar se o snapshot está vazio.
+- index.html, css/modulos.css e service-worker.js: carregamento, apresentação responsiva e cache estático v58.
+- tests/unit/xpt-regras.test.js e tests/e2e/xpt-recebimento.test.js: validações do formato e fluxo de interface.
+
+### Validações desta implementação
+
+- Testes unitários: 118 aprovados, 0 falhas.
+- E2E específico: cadastro, leitura sequencial, bloqueio de duplicidade, contador, finalização, cópia, impressão/PDF, retorno à aba Operações e largura móvel de 390 px aprovados.
+- node --check nos scripts alterados e git diff --check aprovados.
+- A geração de PDF usa a impressão do navegador; o usuário escolhe Salvar como PDF no diálogo de impressão. O compartilhamento direto de um arquivo PDF gerado pelo app não foi implementado nesta etapa.
+- Não houve commit, push, deploy ou alteração no Supabase remoto.

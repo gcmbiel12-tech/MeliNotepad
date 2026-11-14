@@ -65,7 +65,7 @@
   function vazio(modulo, dados, existe) {
     if (!existe || !dados) return true;
     if (modulo === 'nex') return !dados.currentSession && Array.isArray(dados.history) && dados.history.length === 0;
-    if (modulo === 'xpt') return Array.isArray(dados.operacoes) && dados.operacoes.length === 0;
+    if (modulo === 'xpt') return Array.isArray(dados.operacoes) && dados.operacoes.length === 0 && (!Array.isArray(dados.recebimentos) || dados.recebimentos.length === 0);
     if (modulo === 'qr-sacas') return Array.isArray(dados.rotas) && dados.rotas.length === 0;
     return Array.isArray(dados.funcionarios) && dados.funcionarios.length === 0
       && Array.isArray(dados.intervalos) && dados.intervalos.length === 0;

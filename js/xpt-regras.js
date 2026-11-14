@@ -308,10 +308,22 @@
   function rotuloCategoria(oc) { var c = CATEGORIAS.filter(function (x) { return x.id === oc.categoria; })[0]; return c ? (oc.categoria === 'outra' && oc.outraDescricao ? 'Outra: ' + oc.outraDescricao : c.rotulo) : oc.categoria; }
 
   // ---------------------------------------------------------------- dados
-  function padrao() { return { versao: 1, rev: 0, operacoes: [] }; }
+  function padrao() { return { versao: 1, rev: 0, operacoes: [], recebimentos: [] }; }
   function validarDados(d) {
     var e = [];
     if (!d || typeof d !== 'object' || !Array.isArray(d.operacoes)) return ['operacoes não é lista'];
+    if (d.recebimentos !== undefined && !Array.isArray(d.recebimentos)) e.push('recebimentos não é lista');
+    var idsRecebimentos = {}; (Array.isArray(d.recebimentos) ? d.recebimentos : []).forEach(function (r, i) {
+      if (!r || typeof r !== 'object' || Array.isArray(r)) { e.push('recebimentos[' + i + '] inválido'); return; }
+      if (typeof r.id !== 'string' || !r.id) e.push('recebimentos[' + i + '].id inválido');
+      else if (idsRecebimentos[r.id]) e.push('id de recebimento repetido: ' + r.id);
+      else idsRecebimentos[r.id] = true;
+      if (!Number.isFinite(Number(r.criadoEm)) || Number(r.criadoEm) <= 0) e.push('recebimentos[' + i + '].criadoEm inválido');
+      if (typeof r.colaborador !== 'string' || !r.colaborador.trim()) e.push('recebimentos[' + i + '].colaborador obrigatório');
+      if (!Array.isArray(r.codigos) || r.codigos.some(function (c) { return typeof c !== 'string' || !c.trim(); })) e.push('recebimentos[' + i + '].codigos inválidos');
+      if (r.finalizadoEm !== null && r.finalizadoEm !== undefined && (!Number.isFinite(Number(r.finalizadoEm)) || Number(r.finalizadoEm) <= 0)) e.push('recebimentos[' + i + '].finalizadoEm inválido');
+      var codigos = {}; (Array.isArray(r.codigos) ? r.codigos : []).forEach(function (c) { var k = chave(c); if (codigos[k]) e.push('recebimento[' + i + '] contém código duplicado'); codigos[k] = true; });
+    });
     var ids = {};
     d.operacoes.forEach(function (o, k) {
       var p = 'operacoes[' + k + ']';

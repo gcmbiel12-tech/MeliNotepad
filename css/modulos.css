@@ -1397,3 +1397,39 @@ dialog.modal[id^="dlg-xpt-"] {
 }
 
 #nex-rotas-auditoria .nex-rota-acoes { gap:.55rem; flex-wrap:wrap; }
+
+
+/* ---------------------------- Recebimento XPT ---------------------------- */
+#modulo-xpt .xpt-rec-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 0 var(--espaco-3);
+  margin-top: var(--espaco-3);
+}
+#modulo-xpt .xpt-rec-form[hidden] { display: none; }
+#modulo-xpt .xpt-rec-contador {
+  display: flex;
+  align-items: baseline;
+  gap: var(--espaco-2);
+  margin: var(--espaco-3) 0;
+  padding: var(--espaco-3);
+  border: 1.5px solid var(--cor-borda);
+  border-radius: var(--raio);
+  background: var(--cor-amarelo-fundo);
+}
+#modulo-xpt .xpt-rec-contador strong {
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+#modulo-xpt #xrec-scanner {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: .03em;
+}
+#modulo-xpt #xpt-rec-detalhe .tabela-modulo td:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+#modulo-xpt #xpt-rec-detalhe .acoes-form { flex-wrap: wrap; }
+@media (max-width: 559px) {
+  #modulo-xpt #xpt-rec-detalhe .acoes-form .botao { width: 100%; }
+}

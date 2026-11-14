@@ -3,7 +3,7 @@
  * Rede primeiro para distribuir imediatamente a versão publicada; cache como
  * fallback para manter o aplicativo disponível sem conexão.
  */
-var CACHE_VERSION = 'v57';
+var CACHE_VERSION = 'v58';
 var CACHE_NAME = 'melinotepad-estatico-' + CACHE_VERSION;
 var ARQUIVOS_ESSENCIAIS = [
   './', './index.html', './css/styles.css', './css/modulos.css', './css/auth.css',
@@ -21,7 +21,7 @@ var ARQUIVOS_ESSENCIAIS = [
   './dados/qr-rotas/SDE.txt', './dados/qr-rotas/CHP.txt', './dados/qr-rotas/CPM.txt',
   './js/shell.js', './js/telas-iniciais.js', './js/tradutor.js',
   './js/intervalos-regras.js', './js/relatorios-historico.js', './js/intervalos.js',
-  './js/xpt-regras.js', './js/fotos.js', './js/impressao.js', './js/xpt.js',
+  './js/xpt-regras.js', './js/xpt-recebimento.js', './js/fotos.js', './js/impressao.js', './js/xpt.js',
   './manifest.json', './icons/icon-192.png', './icons/icon-512.png'
 ];
 self.addEventListener('install', function (evento) {

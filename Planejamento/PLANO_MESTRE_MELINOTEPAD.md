@@ -999,3 +999,50 @@ Estado em 08/11/2026: implementação frontend e migration local preparadas; tes
 - O carregamento operacional utiliza dados/qr-rotas/AM.txt, PM.txt, SD.txt, SDE.txt, CHP.txt e CPM.txt, cada arquivo alimentando sua aba correspondente.
 - O parser valida se a identificação interna de cada QR corresponde ao setor indicado pelo nome do arquivo. Divergências interrompem o carregamento com mensagem explícita, evitando misturar turnos/setores.
 - Os TXT em dados/qr-rotas/originais/ permanecem preservados como fonte original/arquivo histórico; não são mais a origem usada pela tela.
+
+
+---
+
+## Consolidação de conversas do projeto — 10/11/2026
+
+Esta seção reúne decisões e solicitações identificáveis nos resumos das conversas antigas do projeto. Quando o resumo não comprova o resultado técnico, o item fica registrado como requisito ou ponto de verificação, e não como funcionalidade confirmadamente concluída.
+
+### Interface geral e navegação
+
+- A interface deve evitar textos técnicos redundantes sobre acesso compartilhado, status de sincronização e ações de sincronização manual quando não forem necessários à operação.
+- O cabeçalho deve manter o nome **MeliNotepad** com destaque adequado e a ação de voltar/início próxima ao lado direito, perto de **Sair**, conforme a decisão visual mais recente.
+- Em dispositivos móveis, o botão/gesto Voltar do navegador deve navegar pelo histórico interno do site e não encerrar o aplicativo ou provocar saída inesperada. Validar também o comportamento quando já estiver na tela inicial.
+- A tradução da interface deve ser revisada de ponta a ponta, incluindo textos de módulos, botões, estados, mensagens, modais e relatórios. Não traduzir identificadores operacionais, payloads ou dados importados.
+- Preferências visuais e navegação aprovadas devem ser preservadas; alterações devem ser verificadas em desktop e celular.
+
+### Intervalos
+
+- Deve existir uma ação prática para excluir o histórico de intervalos, com confirmação e proteção contra exclusão acidental.
+- Alterações feitas em um dispositivo devem chegar aos demais automaticamente, sem exigir atualização manual da página e sem apresentar download ou aviso de arquivo ao usuário.
+- A sincronização deve atualizar a interface sem recarregar a página inteira, respeitando a integridade dos dados e o mecanismo de sincronização já adotado pelo projeto.
+- Antes de qualquer exclusão ou ajuste de sincronização, verificar a estrutura atual do histórico, os identificadores e os mecanismos de persistência local/remota. Não presumir que excluir o histórico equivale a apagar os dados operacionais atuais.
+
+### QR Rotas e QR Sacas
+
+- QR Rotas mantém setores AM, PM, SD, SDE, CHP e CPM. AM1/AM101 são apresentados sob AM; PM1/PM101 sob PM; SDE1 sob SDE, preservando a identificação original e cada payload individual.
+- A seleção em massa deve atuar somente no setor/aba ativa; seleções feitas em outras abas permanecem acumuladas. Limpar seleção continua sendo uma ação global.
+- A impressão de QR Rotas oferece Grade A4, Grande A4 e etiqueta Zebra ZD411, com tamanhos Pequeno e Médio. A etiqueta mostra a identificação completa da rota/assignment, sem título redundante, e o QR codifica o payload original.
+- A identificação textual da rota no material impresso deve ser legível e um pouco maior que a versão inicial, sem comprometer o QR nem o layout da folha.
+- A impressão física na Zebra e a calibração das dimensões da mídia precisam ser verificadas no equipamento real; as medidas registradas no histórico são parâmetros iniciais, não validação física.
+- QR Sacas e QR Rotas permanecem módulos independentes. Não misturar seus dados, seleções, payloads ou regras sem decisão explícita.
+
+### Regras de execução
+
+- O código e os testes atuais prevalecem para descrever o comportamento implementado; solicitações registradas aqui não devem ser tratadas como concluídas sem validação.
+- Não realizar commit, push, deploy, migração ou exclusão de dados sem autorização explícita para a ação específica.
+- Esta consolidação não autoriza excluir conversas do ChatGPT nem altera o histórico de conversas.
+
+## Nova aba Recebimento XPT — 13/11/2026
+
+- Adicionada a seção **Recebimento XPT** dentro do módulo XPT, separada das operações e do histórico de expedição.
+- O início de cada recebimento solicita Empresa e Rota opcionais e Colaborador obrigatório.
+- A leitura é sequencial por scanner de código de barras que funciona como teclado e envia Enter; o campo permanece focado após cada leitura.
+- Códigos repetidos no mesmo recebimento são bloqueados sem diferenciar maiúsculas/minúsculas. É possível remover uma leitura incorreta enquanto o recebimento está em andamento.
+- Cada recebimento registra data/hora, colaborador, empresa, rota, códigos, quantidade e estado de finalização. A finalização bloqueia novas alterações.
+- Ao consultar o recebimento, é possível copiar os códigos em tabela numerada ou abrir a versão de impressão para salvar como PDF.
+- Os registros integram o estado do módulo XPT (melinotepad_xpt_v1) para preservar backup e sincronização por snapshot existentes; registros antigos sem a coleção recebimentos continuam válidos.

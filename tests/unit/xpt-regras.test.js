@@ -248,3 +248,38 @@ test('totais: rotas sem G/V/P completos não inventam gaiolas ou paletes', () =>
   assert.deepStrictEqual([totais.gaiolasAuditadas, totais.paletesAuditados, totais.rotasSemQuantidades], [3, 1, 1]);
   assert.ok(relatorio.includes('Rotas sem quantidades G/V/P completas: 1'));
 });
+
+test('recebimento XPT: preserva compatibilidade com dados antigos e valida registros novos', () => {
+  const antigo = { versao: 1, rev: 1, operacoes: [] };
+  assert.deepStrictEqual(arr(X.validarDados(antigo)), []);
+  const novo = { versao: 1, rev: 1, operacoes: [], recebimentos: [{
+    id: 'rec-1', criadoEm: T, empresa: '', rota: '', colaborador: 'Ana',
+    codigos: ['ABC123', '000456'], finalizadoEm: null
+  }] };
+  assert.deepStrictEqual(arr(X.validarDados(novo)), []);
+});
+test('recebimento XPT: valida colaborador e bloqueia códigos duplicados sem diferenciar caixa', () => {
+  const base = { versao: 1, rev: 1, operacoes: [], recebimentos: [{
+    id: 'rec-1', criadoEm: T, empresa: '', rota: '', colaborador: 'Ana',
+    codigos: ['ABC123', 'abc123'], finalizadoEm: null
+  }] };
+  assert.ok(X.validarDados(base).some(e => e.includes('código duplicado')));
+  base.recebimentos[0].codigos = [];
+  base.recebimentos[0].colaborador = ' ';
+  assert.ok(X.validarDados(base).some(e => e.includes('colaborador obrigatório')));
+});
+
+test('recebimento XPT: validador rejeita coleção malformada e IDs repetidos', () => {
+  const malformado = { versao: 1, rev: 0, operacoes: [], recebimentos: {} };
+  assert.ok(X.validarDados(malformado).some(e => e.includes('recebimentos não é lista')));
+  const registro = { id: 'rec-1', criadoEm: T, colaborador: 'Ana', codigos: [], finalizadoEm: null };
+  const duplicado = { versao: 1, rev: 0, operacoes: [], recebimentos: [registro, { ...registro }] };
+  assert.ok(X.validarDados(duplicado).some(e => e.includes('id de recebimento repetido')));
+});
+
+test('recebimento XPT: validador não lança exceção com registros internos malformados', () => {
+  const dados = { versao: 1, rev: 0, operacoes: [], recebimentos: [null, {
+    id: 'rec-2', criadoEm: T, colaborador: 'Ana', codigos: {}, finalizadoEm: null
+  }] };
+  assert.ok(X.validarDados(dados).length > 0);
+});

@@ -9,7 +9,7 @@
   'use strict';
   var NS = global.MeliNotepad, X = NS.XptRegras, U = NS.Utils, UI = NS.UI, F = NS.Fotos, Scanner = NS.Scanner, SaveStatus = NS.SaveStatus, h = UI.h;
   var ABAS = [['gaiolas', 'Gaiolas e auditoria'], ['ocorrencias', 'Ocorrências'], ['veiculos', 'Veículos e carregamento'], ['quantidades', 'Quantidades'], ['relatorios', 'Relatórios']];
-  var ABA_PRINCIPAL = [['operacoes', 'Operações'], ['historico', 'Histórico']];
+  var ABA_PRINCIPAL = [['operacoes', 'Operações'], ['historico', 'Histórico'], ['recebimentos', 'Recebimento XPT']];
   var store = NS.ModStore.criar({ chave: 'melinotepad_xpt_v1', rotulo: 'XPT', padrao: X.padrao, validar: X.validarDados });
   var estado = X.padrao(), avisoArm = null, el = {};
   var ui = { opId: null, tela: 'operacoes', histId: null, aba: 'gaiolas', filtroAud: '*', filtroTipo: '*', filtroAuditor: '', filtroVeiculo: '*', busca: '', filtroOc: '*' };
@@ -992,6 +992,7 @@
     el.vazioOps = h('p', { class: 'texto-apoio', text: 'Nenhuma operação XPT registrada.' });
     el.navPrincipal = h('nav', { class: 'nav-sub xpt-abas', 'aria-label': 'Seções principais do XPT' }, ABA_PRINCIPAL.map(function (a) { return h('button', { type: 'button', class: 'btn-nav' + (a[0] === ui.tela ? ' is-ativo' : ''), dataset: { tela: a[0] }, 'aria-pressed': a[0] === ui.tela ? 'true' : 'false', text: a[1] }); }));
     el.pOperacoes = h('div', { id: 'xo-tela-operacoes' });
+    el.pRecebimentos = h('section', { id: 'xo-tela-recebimentos', hidden: true });
     el.pHistorico = h('section', { id: 'xo-tela-historico', hidden: true }, [
       h('div', { class: 'cartao' }, [h('h2', { text: 'Histórico de operações XPT' }), h('p', { class: 'texto-apoio', text: 'O histórico reúne operações encerradas. Abra uma operação para consultar o relatório, copiar, imprimir/salvar em PDF ou excluir.' }),
         h('div', { class: 'xpt-grid' }, [UI.campo('Buscar operação, placa, motorista, rota ou conteúdo', el.histBusca = h('input', { type: 'search', id: 'xh-busca', placeholder: 'Digite para buscar' })), UI.campo('Encerrada a partir de', el.histInicio = h('input', { type: 'date', id: 'xh-inicio' })), UI.campo('Encerrada até', el.histFim = h('input', { type: 'date', id: 'xh-fim' }))]),
@@ -1030,7 +1031,8 @@
 
     ]));
     el.pOperacoes.appendChild(el.listaOps);
-    el.raiz.appendChild(el.navPrincipal); el.raiz.appendChild(el.pOperacoes); el.raiz.appendChild(el.pHistorico); el.raiz.appendChild(el.detalhe);
+    el.raiz.appendChild(el.navPrincipal); el.raiz.appendChild(el.pOperacoes); el.raiz.appendChild(el.pHistorico); el.raiz.appendChild(el.pRecebimentos); el.raiz.appendChild(el.detalhe);
+    if (NS.XptRecebimento) NS.XptRecebimento.init(el.pRecebimentos, store, mutar);
     el.navPrincipal.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-tela]'); if (!b) return;
       ui.tela = b.dataset.tela; renderTudo();
@@ -1122,13 +1124,16 @@
     }
     renderLista();
     var telaHistorico = ui.tela === 'historico';
+    var telaRecebimentos = ui.tela === 'recebimentos';
     el.navPrincipal.hidden = !!ui.opId;
-    el.pOperacoes.hidden = !!ui.opId || telaHistorico;
+    el.pOperacoes.hidden = !!ui.opId || telaHistorico || telaRecebimentos;
     el.pHistorico.hidden = !!ui.opId || !telaHistorico;
+    el.pRecebimentos.hidden = !!ui.opId || !telaRecebimentos;
     Array.prototype.forEach.call(el.navPrincipal.querySelectorAll('button[data-tela]'), function (b) {
       var ativo = b.dataset.tela === ui.tela; b.classList.toggle('is-ativo', ativo); b.setAttribute('aria-pressed', ativo ? 'true' : 'false');
     });
     if (telaHistorico && !ui.opId) renderHistorico();
+    if (telaRecebimentos && !ui.opId && NS.XptRecebimento) NS.XptRecebimento.atualizar();
     var o = op();
     if (!o) {
       el.listaOps.hidden = false; el.detalhe.hidden = true;
