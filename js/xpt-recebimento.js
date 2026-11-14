@@ -225,6 +225,9 @@
     global.addEventListener('storage', function (e) {
       if (e.key === store.chave) { estado = store.carregar().dados; render(); }
     });
+    document.addEventListener('melios:remote-change', function (e) {
+      if (e.detail && e.detail.module === 'xpt') { estado = store.carregar().dados; render(); }
+    });
     render();
   }
   NS.XptRecebimento = { init: init, atualizar: function () { estado = store.carregar().dados; if (!Array.isArray(estado.recebimentos)) estado.recebimentos = []; render(); } };

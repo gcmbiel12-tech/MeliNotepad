@@ -1046,3 +1046,16 @@ Esta seção reúne decisões e solicitações identificáveis nos resumos das c
 - Cada recebimento registra data/hora, colaborador, empresa, rota, códigos, quantidade e estado de finalização. A finalização bloqueia novas alterações.
 - Ao consultar o recebimento, é possível copiar os códigos em tabela numerada ou abrir a versão de impressão para salvar como PDF.
 - Os registros integram o estado do módulo XPT (melinotepad_xpt_v1) para preservar backup e sincronização por snapshot existentes; registros antigos sem a coleção recebimentos continuam válidos.
+
+## Reorganização da navegação — Recebimento XPT como módulo independente — 14/11/2026
+
+- Decisão atual: **Recebimento XPT** é uma área de primeiro nível na tela geral, no mesmo nível de NEX, XPT, QRs e Intervalos. Não é mais uma aba interna da navegação do módulo XPT.
+- Ordem da tela inicial: NEX → XPT → QRs → Recebimento XPT → Intervalos.
+- A interface de recebimento foi movida para o contêiner próprio `#modulo-recebimento-xpt`; as funções de cadastro, scanner, bloqueio de duplicidade, remoção, finalização, histórico, cópia e impressão/PDF foram preservadas.
+- Os registros continuam armazenados na estrutura `melinotepad_xpt_v1`, sem migração ou alteração do formato dos dados. Isso mantém compatibilidade com backups e sincronização XPT existentes.
+- O módulo de recebimento continua usando a mutação compartilhada do XPT para manter o status de salvamento e a atualização do estado em memória. Também reage às alterações remotas do snapshot XPT.
+- A navegação geral e o hash aceitam `#recebimento-xpt`; o botão Voltar retorna à área anterior.
+- Arquivos alterados nesta reorganização: `index.html`, `js/shell.js`, `js/xpt.js`, `js/xpt-recebimento.js`, `js/telas-iniciais.js`, `js/tradutor.js`, `css/modulos.css`, `service-worker.js` e `tests/e2e/xpt-recebimento.test.js`.
+- Cache estático atualizado para v59.
+- Validação: `node --check` nos scripts/teste alterados; suíte unitária 119/119 aprovada; E2E dedicado do Recebimento XPT aprovado, incluindo viewport móvel de 390 px, fluxo de scanner, duplicidade, finalização, cópia, impressão e navegação independente; `git diff --check` sem erros (apenas avisos de conversão LF/CRLF).
+- Nenhum commit, push, deploy ou alteração remota no Supabase foi executado nesta reorganização.

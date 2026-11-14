@@ -197,7 +197,7 @@
     document.addEventListener('melios:modulo', atualizarResumoNex);
 
     var hash = (global.location.hash || '').replace(/^#\/?/, '');
-    var modulo = ['nex', 'xpt', 'qr-sacas', 'intervalos'].indexOf(hash) >= 0 ? hash : null;
+    var modulo = ['nex', 'xpt', 'qr-sacas', 'recebimento-xpt', 'intervalos'].indexOf(hash) >= 0 ? hash : null;
     if (modulo) mostrarResumo(modulo);
   }
 

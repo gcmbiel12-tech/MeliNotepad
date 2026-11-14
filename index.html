@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MeliNotepad — NEX, XPT e Intervalos</title>
-<meta name="description" content="MeliNotepad: conferência NEX, operação XPT, QR Sacas e controle de intervalos.">
+<title>MeliNotepad — NEX, XPT, QR, Recebimento XPT e Intervalos</title>
+<meta name="description" content="MeliNotepad: conferência NEX, operação XPT, QR Codes, recebimento XPT e controle de intervalos.">
 <meta name="theme-color" content="#FFD400">
 <meta name="application-name" content="MeliNotepad">
 <meta name="apple-mobile-web-app-title" content="MeliNotepad">
@@ -13,7 +13,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="css/styles.css">
-<link rel="stylesheet" href="css/modulos.css?v=29">
+<link rel="stylesheet" href="css/modulos.css?v=30">
 <link rel="stylesheet" href="css/auth.css">
 <link rel="stylesheet" href="css/qr-sacas.css">
 <link rel="stylesheet" href="css/qr-rotas.css">
@@ -120,6 +120,7 @@
       <article class="cartao tela-inicial-modulo__destaque"><h2>NEX</h2><p class="texto-apoio">Rotas, sacas e auditorias.</p><button type="button" class="botao botao--primario" data-abrir-modulo="nex">Abrir NEX</button></article>
       <article class="cartao"><h2>XPT</h2><p class="texto-apoio">Operações, carregamento e auditorias.</p><button type="button" class="botao botao--secundario" data-abrir-modulo="xpt">Abrir XPT</button></article>
       <article class="cartao"><h2>QRs</h2><p class="texto-apoio">Organize e imprima QR Codes por rota.</p><button type="button" class="botao botao--secundario" data-abrir-modulo="qr-sacas">Abrir QRs</button></article>
+      <article class="cartao"><h2>Recebimento XPT</h2><p class="texto-apoio">Registre pacotes devolvidos pelo caminhão e gere a relação para o responsável.</p><button type="button" class="botao botao--secundario" data-abrir-modulo="recebimento-xpt">Abrir Recebimento XPT</button></article>
       <article class="cartao"><h2>Intervalos</h2><p class="texto-apoio">Intervalos ativos, funcionários e histórico.</p><button type="button" class="botao botao--secundario" data-abrir-modulo="intervalos">Abrir Intervalos</button></article>
     </div>
   </section>
@@ -440,6 +441,14 @@
 
   <!-- ======================= MÓDULO XPT ======================= -->
   <section id="modulo-xpt" class="modulo" hidden aria-label="XPT"><section id="tela-summary-xpt" class="tela-inicial-modulo" aria-labelledby="summary-xpt-titulo"><header class="tela-inicial-modulo__cabecalho"><p class="tela-inicial-modulo__eyebrow">MELINOTEPAD / XPT</p><h1 id="summary-xpt-titulo">Expedição operacional</h1><p class="texto-apoio">Acesse as operações, auditorias, carregamentos e relatórios do XPT.</p></header><div class="tela-inicial-modulo__grade"><article class="cartao tela-inicial-modulo__destaque"><p class="tela-inicial-modulo__eyebrow">OPERAÇÕES</p><h2>Operações e histórico</h2><p class="texto-apoio" id="summary-xpt-descricao">Inicie uma operação ou retome uma operação em andamento.</p><button type="button" class="botao botao--primario" id="summary-xpt-operacoes">Abrir operações</button></article><article class="cartao"><h2>Auditoria e carregamento</h2><p class="texto-apoio">Continue nas áreas existentes de gaiolas, ocorrências e veículos.</p><button type="button" class="botao botao--secundario" id="summary-xpt-auditoria">Abrir auditoria</button></article><article class="cartao"><h2>Relatórios</h2><p class="texto-apoio">Consulte relatórios da operação selecionada e do histórico.</p><button type="button" class="botao botao--secundario" id="summary-xpt-relatorios">Abrir relatórios</button></article></div></section><div id="xpt-app"></div></section>
+
+  <!-- ======================= MÓDULO RECEBIMENTO XPT ======================= -->
+  <section id="modulo-recebimento-xpt" class="modulo" hidden aria-label="Recebimento XPT">
+    <section class="tela-inicial-modulo" aria-labelledby="recebimento-xpt-titulo">
+      <header class="tela-inicial-modulo__cabecalho"><p class="tela-inicial-modulo__eyebrow">MELINOTEPAD / XPT</p><h1 id="recebimento-xpt-titulo">Recebimento XPT</h1><p class="texto-apoio">Registre pacotes devolvidos pelo caminhão, acompanhe as leituras e entregue a relação ao responsável.</p></header>
+    </section>
+    <div id="recebimento-xpt-app"></div>
+  </section>
 
   <!-- ======================= MÓDULO INTERVALOS ======================= -->
   <section id="modulo-qr-sacas" class="modulo" hidden aria-label="QRs"><nav class="qr-modulos-nav" role="tablist" aria-label="Tipos de QR Code"><button type="button" class="btn-nav" role="tab" id="qr-tab-sacas" aria-selected="true" aria-controls="qr-sacas-app" data-qr-tab="sacas">Sacas</button><button type="button" class="btn-nav" role="tab" id="qr-tab-rotas" aria-selected="false" aria-controls="qr-rotas-app" data-qr-tab="rotas">Rotas</button></nav><div id="qr-sacas-app" role="tabpanel" aria-labelledby="qr-tab-sacas"></div><div id="qr-rotas-app" role="tabpanel" aria-labelledby="qr-tab-rotas" hidden></div></section>

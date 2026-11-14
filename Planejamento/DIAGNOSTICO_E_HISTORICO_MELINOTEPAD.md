@@ -1039,3 +1039,30 @@ O registro abaixo foi extraído dos resumos de conversas do projeto disponíveis
 - node --check nos scripts alterados e git diff --check aprovados.
 - A geração de PDF usa a impressão do navegador; o usuário escolhe Salvar como PDF no diálogo de impressão. O compartilhamento direto de um arquivo PDF gerado pelo app não foi implementado nesta etapa.
 - Não houve commit, push, deploy ou alteração no Supabase remoto.
+
+## Ajuste de arquitetura de navegação — Recebimento XPT — 14/11/2026
+
+### Causa
+A implementação inicial colocou Recebimento XPT como terceira aba interna do módulo XPT. A decisão de navegação foi esclarecida posteriormente: o recebimento deve ser um módulo de primeiro nível, visível junto de NEX, XPT, QRs e Intervalos.
+
+### Alterações
+- `index.html`: novo contêiner independente `#modulo-recebimento-xpt` e cartão próprio na tela inicial, posicionado entre QRs e Intervalos.
+- `js/shell.js`: inclusão de `recebimento-xpt` na lista de módulos válidos, permitindo navegação direta e hash `#recebimento-xpt`.
+- `js/xpt.js`: removida a aba interna de recebimentos; o módulo XPT permanece com Operações e Histórico. A inicialização do componente de recebimento recebe o contêiner independente e continua compartilhando a store e a mutação XPT.
+- `js/xpt-recebimento.js`: componente renderizado no novo contêiner; atualização da interface também reage ao evento de alteração remota do módulo XPT.
+- `js/telas-iniciais.js`, `js/tradutor.js` e `css/modulos.css`: reconhecimento do módulo, textos em espanhol e estilos agora escopados ao contêiner independente.
+- `service-worker.js`: cache atualizado para v59.
+- `tests/e2e/xpt-recebimento.test.js`: fluxo ajustado para abrir Recebimento XPT diretamente pela tela geral e validar acesso independente ao XPT.
+
+### Integridade dos dados
+- Nenhum dado foi movido, convertido ou apagado. A coleção `recebimentos` continua dentro do snapshot XPT (`melinotepad_xpt_v1`).
+- A mutação compartilhada preserva a revisão, o status de salvamento e a sincronização já usados pelo XPT.
+- O validador, a compatibilidade com dados XPT antigos e os identificadores existentes não foram alterados nesta reorganização.
+
+### Validação
+- `node --check` em `js/shell.js`, `js/xpt.js`, `js/xpt-recebimento.js`, `js/telas-iniciais.js`, `js/tradutor.js` e `tests/e2e/xpt-recebimento.test.js`: aprovado.
+- `node --test tests/unit/*.test.js`: 119 aprovados, 0 falhas.
+- `node tests/e2e/xpt-recebimento.test.js`: aprovado; cadastro, scanner, duplicidade, contador, finalização, cópia, impressão/PDF, viewport móvel e navegação independente.
+- `git diff --check`: aprovado; Git apresentou apenas avisos de conversão LF/CRLF.
+- Scanner físico e sincronização remota real entre dispositivos não foram testados nesta tarefa.
+- Sem commit, push, deploy ou alteração remota no Supabase.

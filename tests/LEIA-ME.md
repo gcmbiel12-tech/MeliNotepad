@@ -26,6 +26,7 @@ Cobrem: leitura de QR, regras de Intervalos/XPT, filtros por data operacional, r
     node tests/e2e/responsive-layout.test.js           # NEX/XPT/Intervalos em 8 larguras (320–1440 px)
     node tests/e2e/xpt-auditoria.test.js               # Auditoria XPT, G/V/P, persistência e filtros
     node tests/e2e/xpt-importacao-planilha.test.js     # Importação, substituição, validação e preservação de dados
+    node tests/e2e/xpt-recebimento.test.js              # Recebimento XPT independente, scanner, duplicidade, finalização, cópia e impressão
 Use BASE_URL=http://127.0.0.1:PORTA se mudar a porta.
 
 ## Supabase local (Docker + Supabase CLI)

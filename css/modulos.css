@@ -663,7 +663,7 @@ dialog.modal[id^="dlg-xpt-"] {
 
   main { width: 100%; }
   main[data-modulo="nex"] { max-width: 1120px; }
-  main[data-modulo="xpt"], main[data-modulo="intervalos"] { max-width: 1240px; }
+  main[data-modulo="xpt"], main[data-modulo="recebimento-xpt"], main[data-modulo="intervalos"] { max-width: 1240px; }
   .modulo { gap: 1.1rem; }
   .modulo > .cartao, .modulo .view > .cartao, #auth-panel .cartao, #auth-admin-panel, #auth-sync-panel {
     border-radius: 14px;
@@ -749,7 +749,7 @@ dialog.modal[id^="dlg-xpt-"] {
   .nav-modulos__grupo + .nav-modulos__grupo { padding-left: .45rem; }
   .tab-modulo { min-height: 42px; padding: .45rem .9rem; }
   main { padding: .85rem; gap: .85rem; }
-  main[data-modulo="nex"], main[data-modulo="xpt"], main[data-modulo="intervalos"] { padding-inline: .75rem; }
+  main[data-modulo="nex"], main[data-modulo="xpt"], main[data-modulo="recebimento-xpt"], main[data-modulo="intervalos"] { padding-inline: .75rem; }
   .modulo { gap: .85rem; }
   .modulo > .cartao, .modulo .view > .cartao { padding: .9rem; }
   .cartao__cabecalho { align-items: flex-start; }
@@ -1400,14 +1400,14 @@ dialog.modal[id^="dlg-xpt-"] {
 
 
 /* ---------------------------- Recebimento XPT ---------------------------- */
-#modulo-xpt .xpt-rec-form {
+#modulo-recebimento-xpt .xpt-rec-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 0 var(--espaco-3);
   margin-top: var(--espaco-3);
 }
-#modulo-xpt .xpt-rec-form[hidden] { display: none; }
-#modulo-xpt .xpt-rec-contador {
+#modulo-recebimento-xpt .xpt-rec-form[hidden] { display: none; }
+#modulo-recebimento-xpt .xpt-rec-contador {
   display: flex;
   align-items: baseline;
   gap: var(--espaco-2);
@@ -1417,19 +1417,19 @@ dialog.modal[id^="dlg-xpt-"] {
   border-radius: var(--raio);
   background: var(--cor-amarelo-fundo);
 }
-#modulo-xpt .xpt-rec-contador strong {
+#modulo-recebimento-xpt .xpt-rec-contador strong {
   font-size: 2rem;
   font-variant-numeric: tabular-nums;
 }
-#modulo-xpt #xrec-scanner {
+#modulo-recebimento-xpt #xrec-scanner {
   font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: .03em;
 }
-#modulo-xpt #xpt-rec-detalhe .tabela-modulo td:nth-child(2) {
+#modulo-recebimento-xpt #xpt-rec-detalhe .tabela-modulo td:nth-child(2) {
   overflow-wrap: anywhere;
 }
-#modulo-xpt #xpt-rec-detalhe .acoes-form { flex-wrap: wrap; }
+#modulo-recebimento-xpt #xpt-rec-detalhe .acoes-form { flex-wrap: wrap; }
 @media (max-width: 559px) {
-  #modulo-xpt #xpt-rec-detalhe .acoes-form .botao { width: 100%; }
+  #modulo-recebimento-xpt #xpt-rec-detalhe .acoes-form .botao { width: 100%; }
 }
