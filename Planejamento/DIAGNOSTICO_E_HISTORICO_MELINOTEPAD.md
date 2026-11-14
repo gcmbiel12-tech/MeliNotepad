@@ -1089,3 +1089,71 @@ A implementação inicial colocou Recebimento XPT como terceira aba interna do m
 - `git diff --check`: aprovado; Git apresentou apenas avisos de conversão LF/CRLF.
 - Scanner físico e sincronização remota real entre dispositivos não foram testados nesta tarefa.
 - Sem commit, push, deploy ou alteração remota no Supabase.
+
+
+## Ajustes de interface do Recebimento XPT - 14/11/2026
+
+### Alterações
+- `js/xpt-recebimento.js`: abas Operação/Histórico; scanner e digitação manual no mesmo campo, com confirmação manual explícita; lista dinâmica durante a bipagem; cartão de ações por pacote para alterar, excluir ou copiar; remoção da ação de desfazer última leitura.
+- `css/modulos.css`: estilos responsivos para abas, lista de códigos e cartão de ações.
+- `tests/e2e/xpt-recebimento.test.js`: cobertura de scanner, QR, validação de 11 dígitos, confirmação manual, edição, exclusão, cópia, histórico, finalização, PDF e viewport móvel.
+### Regras preservadas
+- Scanner continua aceitando código de barras de 11 dígitos e QR JSON `{ "id": "48298572616", "t": "lm" }`.
+- Duplicidade continua bloqueada entre os dois formatos.
+- Códigos só podem ser alterados ou excluídos antes da finalização.
+- A persistência continua compartilhada com XPT; nenhum dado foi migrado ou removido.
+### Validação
+- `node --check` nos arquivos JavaScript alterados: aprovado.
+- `node --test tests/unit/*.test.js`: 119 aprovados, 0 falhas.
+- `node tests/e2e/xpt-recebimento.test.js`: aprovado, incluindo abas, confirmação manual, edição, exclusão, cópia, histórico, PDF e responsividade móvel.
+
+
+## Unificação do campo de leitura e feedback do Recebimento XPT - 14/11/2026
+
+- Scanner e preenchimento manual agora utilizam o mesmo campo `#xrec-scanner`. O scanner confirma automaticamente pelo Enter; a digitação manual utiliza o botão **Confirmar código**.
+- O campo compartilhado não recebe `maxlength=11`, pois precisa aceitar o JSON completo do QR Code. A confirmação manual exige 11 dígitos e o parser do scanner/QR valida o identificador canônico com exatamente 11 dígitos.
+- A confirmação bem-sucedida mantém indicação visual verde e um bip; código inválido apresenta vermelho e dois bips; duplicidade apresenta vermelho e três bips. O feedback visual permanece por 1 segundo.
+- E2E atualizado para validar campo único, cores e contagem dos sons por resultado.
+- Validação: `node --check` nos arquivos JavaScript alterados; `node tests/e2e/xpt-recebimento.test.js` aprovado; `node --test tests/unit/*.test.js` com 119 aprovados e 0 falhas; `git diff --check` aprovado.
+- Scanner físico e reprodução sonora em aparelho real ainda precisam de validação no dispositivo utilizado na operação.
+
+
+## Correção de foco e limite de entrada do Recebimento XPT - 14/11/2026
+
+- Removido o foco automático do campo de leitura em cada renderização do detalhe. Selecionar um pacote ou abrir o cartão de ações não deve mais deslocar a página até o campo.
+- O campo compartilhado limita entradas numéricas a 11 dígitos durante a digitação/colagem. Quando o conteúdo começa com `{`, mantém o JSON completo para leitura de QR Code.
+- A confirmação manual continua validando exatamente 11 dígitos; o scanner continua validando código de barras e o `id` do QR.
+- E2E cobre a preservação do JSON, truncamento de entrada numérica acima de 11 dígitos e ausência de foco forçado no scanner após selecionar um pacote.
+- Validação: `node --check` dos arquivos JS; E2E Recebimento XPT aprovado; testes unitários 119/119; `git diff --check` aprovado.
+
+
+## Edição de dados e reabertura de Recebimento XPT — 14/11/2026
+
+### Alterações
+- `js/xpt-recebimento.js`: adicionada edição posterior de Empresa, Rota e Colaborador, mantendo Colaborador obrigatório; edição disponível também após finalizar.
+- `js/xpt-recebimento.js`: adicionada ação **Reabrir recebimento** para registros finalizados. A reabertura limpa o estado atual de finalização, preserva os códigos existentes e libera novamente leitura, alteração e exclusão. O registro pode ser finalizado novamente.
+- `js/xpt-recebimento.js`: cada finalização e reabertura é acrescentada a `historicoStatus` com ação e timestamp. O detalhe exibe a linha do tempo e o histórico geral identifica a situação atual como **Reaberto** quando aplicável.
+- `js/xpt-regras.js`: validador aceita registros antigos sem `historicoStatus` e valida a estrutura dos eventos novos.
+- `tests/e2e/xpt-recebimento.test.js`: cobre edição dos dados após finalização, reabertura, preservação dos códigos anteriores, nova bipagem, segunda finalização e conteúdo do relatório.
+- `tests/unit/xpt-regras.test.js`: cobre a validação do histórico de finalizações/reaberturas e rejeita eventos inválidos.
+
+### Compatibilidade e integridade
+- Nenhum recebimento ou código existente é removido ou recriado ao reabrir.
+- Para registros antigos finalizados sem linha do tempo, a primeira reabertura registra a finalização existente usando `finalizadoEm` e depois registra a reabertura.
+- `finalizadoEm` continua representando a finalização atual; quando reaberto, fica `null`. As datas anteriores permanecem em `historicoStatus`.
+- Persistência permanece no estado XPT existente (`melinotepad_xpt_v1`), sem migração, alteração remota ou mudança de arquitetura.
+
+### Validação
+- `node --check js/xpt-recebimento.js`, `js/xpt-regras.js` e `tests/e2e/xpt-recebimento.test.js`: aprovado.
+- `node --test tests/unit/*.test.js`: 119 aprovados, 0 falhas.
+- `BASE_URL=http://127.0.0.1:8743 node tests/e2e/xpt-recebimento.test.js`: aprovado; edição de dados, reabertura, nova leitura, finalização repetida, histórico, PDF e responsividade.
+- Scanner físico, sincronização real entre dispositivos e ambiente publicado não foram testados.
+- Nenhum commit, push, deploy ou alteração remota no Supabase foi executado.
+
+
+## Exclusão integral de recebimento XPT — 14/11/2026
+- A aba Histórico agora oferece a ação **Excluir** em cada operação, independentemente de estar em andamento, reaberta ou finalizada.
+- A exclusão exige confirmação explícita e remove o registro completo de `recebimentos`, incluindo todos os códigos e o histórico de finalizações/reaberturas.
+- Se a operação excluída estiver aberta no detalhe, a seleção é limpa e a tela retorna à listagem atualizada.
+- A alteração utiliza a mutação existente do módulo XPT, preservando o mecanismo atual de persistência e sincronização.
+- O E2E foi ampliado para confirmar a exclusão integral e a lista vazia após a ação.

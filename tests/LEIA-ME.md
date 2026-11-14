@@ -55,3 +55,9 @@ Câmera real, instalação do PWA, iPhone, sincronização entre aparelhos e o a
 - O teste automatizado usa um canal Realtime simulado. Ele não comprova WebSocket remoto nem sincronização entre dois dispositivos.
 
     node tests/e2e/qr-rotas.test.js                   # QR Rotas: 884 payloads, abas por setor, seleção limitada à aba ativa e cumulativa entre setores, impressão e responsividade
+
+
+### Atualizacao do Recebimento XPT - 14/11/2026
+O E2E do Recebimento XPT cobre abas Operacao/Historia, scanner e preenchimento manual no mesmo campo, leitura de QR, confirmacao manual, feedback visual verde/vermelho e sonoro, lista dinamica, acoes de alterar/excluir/copiar, edicao dos dados do recebimento, reabertura com preservacao dos codigos, nova bipagem, finalizacao repetida, linha do tempo de status e impressao/PDF.
+
+- O E2E de Recebimento XPT também valida a exclusão integral de uma operação pela aba Histórico, após confirmação.

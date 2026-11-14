@@ -257,6 +257,10 @@ test('recebimento XPT: preserva compatibilidade com dados antigos e valida regis
     codigos: ['ABC123', '000456'], finalizadoEm: null
   }] };
   assert.deepStrictEqual(arr(X.validarDados(novo)), []);
+  novo.recebimentos[0].historicoStatus = [{ acao: 'finalizado', em: T }, { acao: 'reaberto', em: T + 1 }];
+  assert.deepStrictEqual(arr(X.validarDados(novo)), [], 'aceita histórico de finalização e reabertura');
+  novo.recebimentos[0].historicoStatus.push({ acao: 'pausado', em: T + 2 });
+  assert.ok(X.validarDados(novo).some(e => e.includes('historicoStatus inválido')));
 });
 test('recebimento XPT: valida colaborador e bloqueia códigos duplicados sem diferenciar caixa', () => {
   const base = { versao: 1, rev: 1, operacoes: [], recebimentos: [{

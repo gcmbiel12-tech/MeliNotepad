@@ -1064,3 +1064,28 @@ Esta seção reúne decisões e solicitações identificáveis nos resumos das c
 ## Recebimento XPT — scanner de código de barras e QR — 14/11/2026
 
 O fluxo operacional passou a validar códigos de barras numéricos de exatamente 11 dígitos e QR Codes JSON com `t: "lm"` e `id` de 11 dígitos. O `id` é o identificador canônico para bloquear duplicidade entre os dois formatos. A confirmação visual verde/vermelha dura 1 segundo sem bloquear novas leituras; há feedback sonoro distinto para sucesso, erro e duplicidade. Durante a bipagem, a lista fica oculta e o contador permanece em destaque; a relação aparece após finalizar. Foi adicionada a ação de desfazer a última leitura e um resumo antes da finalização. Scanner físico e sufixo Enter ainda precisam de teste no equipamento real.
+
+
+## Ajustes de operação e histórico do Recebimento XPT - 14/11/2026
+
+- A área Recebimento XPT passa a ter duas abas internas: **Operação** e **Histórico**.
+- Scanner e preenchimento manual usam o mesmo campo **Código do pacote**. O scanner registra automaticamente ao enviar Enter; a digitação manual é confirmada pelo botão **Confirmar código**. O campo não tem limite HTML de 11 caracteres para continuar aceitando o JSON completo do QR; a validação do identificador continua exigindo exatamente 11 dígitos.
+- A lista de pacotes é exibida e atualizada durante a bipagem. Cada código pode ser selecionado para abrir um cartão com ações de alterar, excluir e copiar.
+- Alteração e exclusão ficam disponíveis somente enquanto o recebimento estiver aberto. Após finalizar, os códigos permanecem somente para consulta e cópia.
+- A ação **Desfazer última leitura** foi removida; correções pontuais são feitas pelo cartão do próprio código.
+- A coleção e a persistência continuam no snapshot XPT existente; não houve migração nem alteração do formato armazenado.
+
+
+## Edição e reabertura de Recebimento XPT — 14/11/2026
+
+- Os dados Empresa, Rota e Colaborador podem ser editados após a criação do recebimento; Colaborador continua obrigatório.
+- Um recebimento finalizado pode ser reaberto pela tela de detalhes. A reabertura preserva todos os códigos já registrados e libera novamente bipagem, alteração e exclusão.
+- O recebimento reaberto aparece com situação **Reaberto** enquanto estiver aberto. Pode ser finalizado novamente quando a operação terminar.
+- Cada transição de situação é registrada em `historicoStatus`, com ação (`finalizado` ou `reaberto`) e data/hora. O detalhe exibe a linha do tempo; o histórico geral distingue Em andamento, Reaberto e Finalizado.
+- Registros antigos continuam válidos sem `historicoStatus`. Na primeira reabertura de um registro finalizado legado, a finalização anterior é incluída na linha do tempo antes da reabertura.
+- Persistência continua no snapshot XPT (`melinotepad_xpt_v1`); não houve migração nem alteração remota.
+
+
+### Recebimento XPT — exclusão de operação
+- Na aba Histórico, cada recebimento pode ser excluído integralmente mediante confirmação.
+- A exclusão remove a operação, seus códigos e sua linha do tempo de status; é uma ação destrutiva e não possui restauração pela interface.

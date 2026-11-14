@@ -322,6 +322,9 @@
       if (typeof r.colaborador !== 'string' || !r.colaborador.trim()) e.push('recebimentos[' + i + '].colaborador obrigatório');
       if (!Array.isArray(r.codigos) || r.codigos.some(function (c) { return typeof c !== 'string' || !c.trim(); })) e.push('recebimentos[' + i + '].codigos inválidos');
       if (r.finalizadoEm !== null && r.finalizadoEm !== undefined && (!Number.isFinite(Number(r.finalizadoEm)) || Number(r.finalizadoEm) <= 0)) e.push('recebimentos[' + i + '].finalizadoEm inválido');
+      if (r.historicoStatus !== undefined && (!Array.isArray(r.historicoStatus) || r.historicoStatus.some(function (item) {
+        return !item || (item.acao !== 'finalizado' && item.acao !== 'reaberto') || !Number.isFinite(Number(item.em)) || Number(item.em) <= 0;
+      }))) e.push('recebimentos[' + i + '].historicoStatus inválido');
       var codigos = {}; (Array.isArray(r.codigos) ? r.codigos : []).forEach(function (c) { var k = chave(c); if (codigos[k]) e.push('recebimento[' + i + '] contém código duplicado'); codigos[k] = true; });
     });
     var ids = {};
