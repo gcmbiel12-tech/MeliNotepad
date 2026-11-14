@@ -181,13 +181,7 @@
     return registrarCodigo(leitura.codigo);
   }
   function confirmarManual() {
-    var valor = campos.scanner.value.trim();
-    if (!/^\d{11}$/.test(valor)) {
-      mostrarFeedback('erro', 'CÓDIGO INVÁLIDO', 'Para confirmar manualmente, informe exatamente 11 números.');
-      campos.scanner.focus();
-      return;
-    }
-    adicionarCodigo(valor);
+    adicionarCodigo(campos.scanner.value);
   }
   function iniciar() {
     var empresa = campos.empresa.value.trim();
@@ -478,22 +472,31 @@
   }
   function renderHistorico(container) {
     var itens = (estado.recebimentos || []).slice().sort(function (a, b) { return b.criadoEm - a.criadoEm; });
-    var sec = h('section', { class: 'cartao' }, [
-      h('h2', { text: 'Histórico de recebimentos' }),
-      h('p', { class: 'texto-apoio', text: itens.length ? 'Consulte os recebimentos registrados.' : 'Nenhum recebimento registrado.' })
+    var sec = h('section', { class: 'cartao xpt-rec-historico-card' }, [
+      h('div', { class: 'xpt-rec-historico-cabecalho' }, [
+        h('div', {}, [
+          h('h2', { text: 'Histórico de recebimentos' }),
+          h('p', { class: 'texto-apoio', text: itens.length ? 'Consulte e gerencie as operações registradas.' : 'Nenhum recebimento registrado.' })
+        ]),
+        h('span', { class: 'xpt-rec-total', text: String(itens.length) + (itens.length === 1 ? ' operação' : ' operações') })
+      ])
     ]);
     if (itens.length) {
-      sec.appendChild(h('div', { class: 'tabela-rolavel' }, [
+      sec.appendChild(h('div', { class: 'tabela-rolavel xpt-rec-historico-tabela' }, [
         h('table', { class: 'tabela-modulo' }, [
-          h('thead', {}, [h('tr', {}, ['Data', 'Colaborador', 'Rota', 'Pacotes', 'Situação', ''].map(function (titulo) { return h('th', { text: titulo }); }))]),
+          h('thead', {}, [h('tr', {}, ['Data', 'Colaborador', 'Rota', 'Pacotes', 'Situação', 'Ações'].map(function (titulo) { return h('th', { text: titulo }); }))]),
           h('tbody', {}, itens.map(function (r) {
-            return h('tr', {}, [
-              h('td', { text: dataHora(r.criadoEm) }),
-              h('td', { text: r.colaborador }),
-              h('td', { text: r.rota || '—' }),
-              h('td', { text: String(r.codigos.length) }),
-              h('td', { text: rotuloSituacao(r) }),
-              h('td', {}, [
+            var situacao = rotuloSituacao(r);
+            var classeSituacao = situacao === 'Finalizado' ? 'finalizado' : situacao === 'Reaberto' ? 'reaberto' : 'andamento';
+            return h('tr', { class: 'xpt-rec-historico-linha' }, [
+              h('td', { 'data-label': 'Data', class: 'xpt-rec-historico-data', text: dataHora(r.criadoEm) }),
+              h('td', { 'data-label': 'Colaborador', class: 'xpt-rec-historico-colaborador', text: r.colaborador }),
+              h('td', { 'data-label': 'Rota', text: r.rota || '—' }),
+              h('td', { 'data-label': 'Pacotes', class: 'xpt-rec-historico-pacotes', text: String(r.codigos.length) }),
+              h('td', { 'data-label': 'Situação' }, [
+                h('span', { class: 'xpt-rec-status xpt-rec-status--' + classeSituacao, text: situacao })
+              ]),
+              h('td', { 'data-label': 'Ações', class: 'xpt-rec-historico-acoes' }, [
                 h('div', { class: 'acoes-form' }, [
                   h('button', {
                     type: 'button', class: 'botao botao--secundario',

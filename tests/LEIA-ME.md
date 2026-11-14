@@ -5,7 +5,7 @@ Nada daqui é necessário para o app funcionar. Não há `package.json` na raiz 
 
 ## Unitários (só precisam do Node 20+)
     node --test tests/unit/*.test.js
-Cobrem: leitura de QR, regras de Intervalos/XPT, filtros por data operacional, relatórios NEX/Intervalos, semântica Bingo/Faltando, autenticação/renovação de sessão Supabase e chamadas autenticadas de upload/download do Supabase Storage.
+Cobrem: leitura de QR, regras de Intervalos/XPT, filtros por data operacional, relatórios NEX/Intervalos, semântica Bingo/Faltando, autenticação/renovação de sessão Supabase, snapshots XPT com recebimentos e chamadas autenticadas de upload/download do Supabase Storage.
 
 ## Ponta a ponta (Playwright + Chromium)
     cd tests && npm install && npx playwright install chromium && cd ..
@@ -58,6 +58,9 @@ Câmera real, instalação do PWA, iPhone, sincronização entre aparelhos e o a
 
 
 ### Atualizacao do Recebimento XPT - 14/11/2026
-O E2E do Recebimento XPT cobre abas Operacao/Historia, scanner e preenchimento manual no mesmo campo, leitura de QR, confirmacao manual, feedback visual verde/vermelho e sonoro, lista dinamica, acoes de alterar/excluir/copiar, edicao dos dados do recebimento, reabertura com preservacao dos codigos, nova bipagem, finalizacao repetida, linha do tempo de status e impressao/PDF.
+O E2E do Recebimento XPT cobre abas Operacao/Historia, scanner e preenchimento manual no mesmo campo, leitura de QR, limite numerico de 11 digitos, duplicidade, feedback verde/vermelho e sonoro, lista dinamica, acoes de alterar/excluir/copiar, edicao dos dados, persistencia apos recarga, reabertura com edicao e exclusao de codigos, nova bipagem, finalizacao repetida, linha do tempo, historico, impressao/PDF e responsividade.
 
 - O E2E de Recebimento XPT também valida a exclusão integral de uma operação pela aba Histórico, após confirmação.
+
+### Snapshot XPT com Recebimento
+- `node --test tests/unit/supabase-sync.test.js` inclui um cenário com snapshot remoto XPT contendo a coleção `recebimentos`; verifica gravação local e notificação interna do módulo. A RPC/Supabase é simulada, portanto não comprova sincronização remota real.

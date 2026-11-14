@@ -101,9 +101,12 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8000') + '/index.html';
   assert.equal(await page.locator('.xpt-rec-contador strong').innerText(), '1');
 
   await page.locator('#xrec-scanner').fill(codigo2 + '99');
-  assert.equal(await page.locator('#xrec-scanner').inputValue(), codigo2, 'entrada manual limita a 11 digitos');
+  assert.equal(await page.locator('#xrec-scanner').inputValue(), codigo2, 'entrada numérica limita a 11 dígitos');
+  const qrManual = JSON.stringify({ id: codigo2, t: 'lm' });
+  await page.locator('#xrec-scanner').fill(qrManual);
+  assert.equal(await page.locator('#xrec-scanner').inputValue(), qrManual, 'campo preserva JSON QR colado');
   await page.locator('#xrec-confirmar-manual').click();
-  assert.equal(await page.locator('.xpt-rec-contador strong').innerText(), '2', 'confirmacao manual usa o mesmo campo do scanner');
+  assert.equal(await page.locator('.xpt-rec-contador strong').innerText(), '2', 'botao de confirmacao manual tambem interpreta QR colado');
   assert.equal(await page.locator('#xrec-scanner').inputValue(), '');
   assert.equal(await page.evaluate(() => window.__beeps), 7, 'confirmacao manual tambem emite som');
 
@@ -142,15 +145,34 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8000') + '/index.html';
   assert.match(await page.locator('#xpt-rec-detalhe').innerText(), /Colaborador Corrigido/);
   assert.match(await page.locator('#xpt-rec-detalhe').innerText(), /Rota 99/);
 
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('#auth-header').waitFor({ state: 'visible' });
+  if (await page.locator('#nav-voltar-app').isVisible()) await page.locator('#nav-voltar-app').click();
+  await page.locator('[data-abrir-modulo="recebimento-xpt"]').click();
+  await page.locator('[data-aba-recebimento="historico"]').click();
+  assert.equal(await page.locator('#xpt-rec-historico tbody tr').count(), 1, 'recebimento permanece salvo após recarregar a página');
+  await page.locator('#xpt-rec-historico [data-abrir-recebimento]').click();
+  assert.match(await page.locator('#xpt-rec-detalhe').innerText(), /Colaborador Corrigido/, 'dados editados permanecem após recarga');
+  assert.equal(await page.locator('.xpt-rec-codigo').count(), 2, 'códigos permanecem após recarga');
+  assert.match(await page.locator('#xpt-rec-detalhe').innerText(), /Recebimento finalizado/);
+
   await page.locator('#xpt-rec-detalhe button').filter({ hasText: 'Reabrir recebimento' }).click();
   assert.match(await page.locator('#xpt-rec-detalhe').innerText(), /Recebimento reaberto/);
   await page.locator('[data-aba-recebimento="historico"]').click();
   assert.equal(await page.locator('#xpt-rec-historico tbody tr td').nth(4).innerText(), 'Reaberto', 'histórico identifica a situação reaberta');
   await page.locator('[data-aba-recebimento="operacao"]').click();
   assert.equal(await page.locator('#xrec-scanner').isVisible(), true, 'reabertura libera nova bipagem');
+  await page.locator('.xpt-rec-codigo').first().click();
+  await page.locator('.xpt-rec-codigo-card button').filter({ hasText: 'Alterar' }).click();
+  await page.locator('#xrec-editar-codigo').fill('48298572621');
+  await page.locator('.xpt-rec-codigo-card button').filter({ hasText: 'Salvar' }).click();
+  await page.locator('.xpt-rec-codigo').nth(1).click();
+
+  await page.locator('.xpt-rec-codigo-card button').filter({ hasText: 'Excluir' }).click();
+  assert.equal(await page.locator('.xpt-rec-contador strong').innerText(), '1', 'reabertura libera edição e exclusão de códigos existentes');
   await page.locator('#xrec-scanner').fill('48298572620');
   await page.locator('#xrec-scanner').press('Enter');
-  assert.equal(await page.locator('.xpt-rec-contador strong').innerText(), '3', 'mantém os códigos anteriores e acrescenta novo pacote');
+  assert.equal(await page.locator('.xpt-rec-contador strong').innerText(), '2', 'mantém o código editado e acrescenta novo pacote');
   await page.locator('#xpt-rec-detalhe button').filter({ hasText: 'Finalizar recebimento' }).click();
   assert.match(await page.locator('#xpt-rec-detalhe').innerText(), /Recebimento finalizado/);
   assert.match(await page.locator('#xpt-rec-detalhe').innerText(), /Histórico de finalizações e reaberturas \(3\)/);
@@ -160,12 +182,12 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8000') + '/index.html';
   await page.locator('#xpt-rec-historico [data-abrir-recebimento]').click();
   await page.locator('#xpt-rec-detalhe').waitFor({ state: 'visible' });
   await page.locator('#xpt-rec-detalhe button').filter({ hasText: 'Copiar códigos' }).click();
-  await page.waitForFunction(() => window.__copiedText && window.__copiedText.includes('48298572699'));
+  await page.waitForFunction(() => window.__copiedText && window.__copiedText.includes('48298572621'));
   await page.locator('#xpt-rec-detalhe button').filter({ hasText: 'Gerar PDF' }).click();
   await page.locator('#print-area').waitFor({ state: 'attached' });
   assert.match(await page.locator('#print-area').innerText(), /Transportadora Atualizada/);
   assert.match(await page.locator('#print-area').innerText(), /48298572620/);
-  assert.match(await page.locator('#print-area').innerText(), /48298572699/);
+  assert.match(await page.locator('#print-area').innerText(), /48298572621/);
   assert.equal(await page.locator('#modulo-recebimento-xpt').isVisible(), true);
 
   await page.locator('[data-aba-recebimento="historico"]').click();

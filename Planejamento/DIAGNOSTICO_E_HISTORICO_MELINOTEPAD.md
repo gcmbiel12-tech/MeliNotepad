@@ -1157,3 +1157,12 @@ A implementação inicial colocou Recebimento XPT como terceira aba interna do m
 - Se a operação excluída estiver aberta no detalhe, a seleção é limpa e a tela retorna à listagem atualizada.
 - A alteração utiliza a mutação existente do módulo XPT, preservando o mecanismo atual de persistência e sincronização.
 - O E2E foi ampliado para confirmar a exclusão integral e a lista vazia após a ação.
+
+## Validação prioritária do Recebimento XPT - 14/11/2026
+
+- O E2E agora recarrega a aplicação durante uma operação finalizada e confirma que o registro, os códigos e os dados editados continuam disponíveis no histórico. Isso valida a persistência local no navegador, não a sincronização remota.
+- O fluxo de reabertura também verifica alteração e exclusão de códigos que já existiam, antes de registrar novos pacotes e finalizar novamente.
+- A cobertura voltou a verificar o limite de 11 dígitos para entrada numérica e, separadamente, a preservação do JSON QR completo no campo compartilhado.
+- `tests/unit/supabase-sync.test.js` ganhou cenário de snapshot remoto XPT contendo `recebimentos`, validando gravação no armazenamento local e evento interno de atualização (Supabase simulado).
+- Validação executada: `node tests/e2e/xpt-recebimento.test.js` com `BASE_URL=http://127.0.0.1:8743` aprovado; `node --test tests/unit/*.test.js` com 120 aprovados e 0 falhas; `node --check` dos arquivos JS envolvidos e `git diff --check` aprovados.
+- A sincronização Supabase real, concorrência entre aparelhos, scanner físico e ambiente publicado continuam pendentes. Os testes de persistência e snapshot usam navegador/RPC simulados; não representam teste de rede Supabase real.`r`n- Nenhum arquivo de interface foi alterado nesta validação; não houve commit, push, deploy ou alteração remota.

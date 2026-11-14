@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { carregar } = require('../lib/carregar');
 
-function criarAmbiente(snapshotNex) {
+function criarAmbiente(snapshotNex, snapshotXpt) {
   const valores = new Map();
   const localStorage = {
     getItem: chave => valores.has(chave) ? valores.get(chave) : null,
@@ -11,7 +11,7 @@ function criarAmbiente(snapshotNex) {
   };
   const snapshots = {
     nex: snapshotNex,
-    xpt: { version: 0, payload: null, updatedAt: null },
+    xpt: snapshotXpt || { version: 0, payload: null, updatedAt: null },
     intervalos: { version: 0, payload: null, updatedAt: null }
   };
   let callbackRealtime = null;
@@ -131,5 +131,39 @@ test('baixa snapshot remoto em aparelho vazio e recebe alterações pelo Realtim
     JSON.parse(env.localStorage.getItem('melinotepad_data_v1')),
     remotoAtualizado
   );
+  env.sync.parar();
+});
+
+test('baixa snapshot XPT com recebimentos e preserva a coleção no armazenamento local', async () => {
+  const remotoXpt = {
+    operacoes: [],
+    recebimentos: [{
+      id: 'recebimento-remoto-1',
+      criadoEm: 1794686400000,
+      empresa: 'Transportadora Teste',
+      rota: 'Rota 12',
+      colaborador: 'Operador Teste',
+      codigos: ['48298572616'],
+      finalizadoEm: null,
+      historicoStatus: []
+    }],
+    rev: 3
+  };
+  const env = criarAmbiente(
+    { version: 0, payload: null, updatedAt: null },
+    { version: 4, payload: remotoXpt, updatedAt: '2026-11-14T12:00:00Z' }
+  );
+
+  env.sync.iniciar();
+  await aguardar(60);
+
+  assert.deepEqual(
+    JSON.parse(env.localStorage.getItem('melinotepad_xpt_v1')),
+    remotoXpt,
+    'snapshot XPT remoto, incluindo recebimentos, é gravado localmente'
+  );
+  assert.ok(env.eventos().some(e => e.type === 'melios:remote-change' && e.detail.module === 'xpt'));
+  assert.ok(env.sync.ativados().includes('xpt'));
+
   env.sync.parar();
 });
