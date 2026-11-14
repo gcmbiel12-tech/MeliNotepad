@@ -73,7 +73,7 @@
     }).catch(function () { UI.avisar('Não foi possível preparar o PDF.', 'erro'); });
   }
   var feedbackTimer = null;
-  var feedbackAtual = { tipo: 'pronto', titulo: 'AGUARDANDO LEITURA', detalhe: 'Scanner pronto.' };
+  var feedbackAtual = { tipo: 'pronto', titulo: 'AGUARDANDO LEITURA', detalhe: '' };
   var contextoAudio = null;
   function tocarBips(tipo) {
     var Audio = global.AudioContext || global.webkitAudioContext;
@@ -112,7 +112,7 @@
     atualizarFeedback();
     if (feedbackTimer) global.clearTimeout(feedbackTimer);
     feedbackTimer = global.setTimeout(function () {
-      feedbackAtual = { tipo: 'pronto', titulo: 'AGUARDANDO LEITURA', detalhe: 'Scanner pronto.' };
+      feedbackAtual = { tipo: 'pronto', titulo: 'AGUARDANDO LEITURA', detalhe: '' };
       atualizarFeedback(); feedbackTimer = null;
     }, 1000);
   }
@@ -260,10 +260,10 @@
       sec.appendChild(h('div', { id: 'xrec-feedback', class: 'xpt-rec-feedback xpt-rec-feedback--' + feedbackAtual.tipo, 'aria-live': 'assertive' }, [
         h('strong', { text: feedbackAtual.titulo }), h('span', { text: feedbackAtual.detalhe })
       ]));
-      sec.appendChild(UI.campo('Scanner de código de barras ou QR Code', campos.scanner = h('input', {
+      sec.appendChild(UI.campo('Leitura de pacotes', campos.scanner = h('input', {
         type: 'text', id: 'xrec-scanner', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
-        placeholder: 'Aponte o scanner para o código de barras ou QR Code'
-      }), 'Aceita código de barras com 11 dígitos ou QR Code no formato {"id":"12345678901","t":"lm"}.'));
+        placeholder: 'Bipe o codigo de barras ou QR Code'
+      })));
       campos.scanner.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') {
           e.preventDefault();
@@ -275,7 +275,6 @@
       sec.appendChild(h('div', { class: 'acoes-form' }, [
         h('button', { type: 'button', class: 'botao botao--secundario', id: 'xrec-desfazer', text: 'Desfazer última leitura', disabled: !r.codigos.length, onclick: desfazerUltimaLeitura })
       ]));
-      sec.appendChild(h('p', { class: 'texto-apoio', text: 'As leituras são confirmadas automaticamente. A lista completa de códigos aparece após a finalização.' }));
     } else {
       sec.appendChild(h('p', { class: 'texto-aviso', text: 'Recebimento finalizado em ' + dataHora(r.finalizadoEm) + '. Os códigos não podem mais ser alterados.' }));
       var corpo = h('tbody', {}, r.codigos.map(function (codigo, i) {
