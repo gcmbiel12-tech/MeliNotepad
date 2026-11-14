@@ -1059,3 +1059,8 @@ Esta seção reúne decisões e solicitações identificáveis nos resumos das c
 - Cache estático atualizado para v59.
 - Validação: `node --check` nos scripts/teste alterados; suíte unitária 119/119 aprovada; E2E dedicado do Recebimento XPT aprovado, incluindo viewport móvel de 390 px, fluxo de scanner, duplicidade, finalização, cópia, impressão e navegação independente; `git diff --check` sem erros (apenas avisos de conversão LF/CRLF).
 - Nenhum commit, push, deploy ou alteração remota no Supabase foi executado nesta reorganização.
+
+
+## Recebimento XPT — scanner de código de barras e QR — 14/11/2026
+
+O fluxo operacional passou a validar códigos de barras numéricos de exatamente 11 dígitos e QR Codes JSON com `t: "lm"` e `id` de 11 dígitos. O `id` é o identificador canônico para bloquear duplicidade entre os dois formatos. A confirmação visual verde/vermelha dura 1 segundo sem bloquear novas leituras; há feedback sonoro distinto para sucesso, erro e duplicidade. Durante a bipagem, a lista fica oculta e o contador permanece em destaque; a relação aparece após finalizar. Foi adicionada a ação de desfazer a última leitura e um resumo antes da finalização. Scanner físico e sufixo Enter ainda precisam de teste no equipamento real.

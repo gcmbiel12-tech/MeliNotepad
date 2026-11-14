@@ -1040,6 +1040,29 @@ O registro abaixo foi extraído dos resumos de conversas do projeto disponíveis
 - A geração de PDF usa a impressão do navegador; o usuário escolhe Salvar como PDF no diálogo de impressão. O compartilhamento direto de um arquivo PDF gerado pelo app não foi implementado nesta etapa.
 - Não houve commit, push, deploy ou alteração no Supabase remoto.
 
+## Melhoria do scanner — Recebimento XPT — 14/11/2026
+
+### Regras implementadas
+- O scanner aceita código de barras composto por exatamente 11 dígitos ou QR Code JSON no formato `{"id":"48298572616","t":"lm"}`. O campo `id` é normalizado como identificador único, de modo que os dois formatos do mesmo pacote são tratados como duplicidade.
+- Conteúdo QR malformado, tipo diferente de `lm`, ausência de `id` ou identificador com quantidade diferente de 11 dígitos é rejeitado sem gravação.
+- Leitura válida exibe confirmação verde e um bip curto; código inválido exibe alerta vermelho e dois bips; duplicidade exibe alerta vermelho e três bips. O feedback visual retorna ao estado verde após 1 segundo.
+- O feedback visual não bloqueia a captura do scanner. O campo permanece focado e cada leitura é processada no Enter enviado pelo leitor.
+- Durante a bipagem, a lista de códigos fica oculta; o contador permanece visível. A relação completa aparece após a finalização.
+- Adicionada ação para desfazer a última leitura, com confirmação. A finalização apresenta resumo de empresa, rota, colaborador e quantidade antes de bloquear o recebimento.
+
+### Arquivos alterados
+- `js/xpt-recebimento.js`
+- `css/modulos.css`
+- `index.html` (versão do CSS atualizada)
+- `service-worker.js` (cache v60)
+- `tests/e2e/xpt-recebimento.test.js`
+- `Planejamento/DIAGNOSTICO_E_HISTORICO_MELINOTEPAD.md`
+
+### Limites de validação
+- O som depende do suporte a Web Audio e da política de áudio do navegador; o feedback visual permanece disponível mesmo se o áudio for bloqueado.
+- Scanner físico e sua configuração de sufixo Enter ainda precisam ser testados no equipamento real.
+- A confirmação de 1 segundo é visual e não cria bloqueio artificial entre leituras.
+
 ## Ajuste de arquitetura de navegação — Recebimento XPT — 14/11/2026
 
 ### Causa

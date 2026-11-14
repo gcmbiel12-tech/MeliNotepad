@@ -1417,6 +1417,17 @@ dialog.modal[id^="dlg-xpt-"] {
   border-radius: var(--raio);
   background: var(--cor-amarelo-fundo);
 }
+#modulo-recebimento-xpt .xpt-rec-feedback {
+  display: flex; flex-direction: column; justify-content: center; gap: .25rem;
+  min-height: 112px; margin: 1rem 0; padding: 1rem;
+  border: 2px solid var(--cor-verde); border-radius: var(--raio);
+  background: var(--cor-verde-fundo, #e2f5e8); color: var(--cor-tinta); text-align: center;
+}
+#modulo-recebimento-xpt .xpt-rec-feedback strong { font-size: clamp(1.2rem, 4vw, 1.8rem); }
+#modulo-recebimento-xpt .xpt-rec-feedback span { overflow-wrap: anywhere; font-weight: 600; }
+#modulo-recebimento-xpt .xpt-rec-feedback--erro { border-color: var(--cor-vermelho); background: var(--cor-vermelho-fundo, #fbe5e5); }
+#modulo-recebimento-xpt .xpt-rec-feedback--pronto { border-color: var(--cor-verde); background: var(--cor-verde-fundo, #e2f5e8); }
+#modulo-recebimento-xpt .xpt-rec-feedback--sucesso { border-color: var(--cor-verde); background: var(--cor-verde-fundo, #e2f5e8); }
 #modulo-recebimento-xpt .xpt-rec-contador strong {
   font-size: 2rem;
   font-variant-numeric: tabular-nums;

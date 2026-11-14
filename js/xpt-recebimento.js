@@ -72,6 +72,65 @@
       ]));
     }).catch(function () { UI.avisar('Não foi possível preparar o PDF.', 'erro'); });
   }
+  var feedbackTimer = null;
+  var feedbackAtual = { tipo: 'pronto', titulo: 'AGUARDANDO LEITURA', detalhe: 'Scanner pronto.' };
+  var contextoAudio = null;
+  function tocarBips(tipo) {
+    var Audio = global.AudioContext || global.webkitAudioContext;
+    if (!Audio) return;
+    try {
+      contextoAudio = contextoAudio || new Audio();
+      if (contextoAudio.state === 'suspended') contextoAudio.resume();
+      var quantidade = tipo === 'sucesso' ? 1 : (tipo === 'duplicado' ? 3 : 2);
+      for (var i = 0; i < quantidade; i += 1) {
+        (function (indice) {
+          var inicio = contextoAudio.currentTime + indice * 0.16;
+          var oscilador = contextoAudio.createOscillator();
+          var ganho = contextoAudio.createGain();
+          oscilador.type = 'sine';
+          oscilador.frequency.value = tipo === 'sucesso' ? 880 : (tipo === 'duplicado' ? 330 : 440);
+          ganho.gain.setValueAtTime(0.0001, inicio);
+          ganho.gain.exponentialRampToValueAtTime(0.12, inicio + 0.01);
+          ganho.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.09);
+          oscilador.connect(ganho); ganho.connect(contextoAudio.destination);
+          oscilador.start(inicio); oscilador.stop(inicio + 0.1);
+        })(i);
+      }
+    } catch (e) { /* O feedback visual permanece disponível. */ }
+  }
+  function atualizarFeedback() {
+    var painel = document.getElementById('xrec-feedback');
+    if (!painel) return;
+    painel.className = 'xpt-rec-feedback xpt-rec-feedback--' + feedbackAtual.tipo;
+    painel.setAttribute('aria-live', 'assertive');
+    painel.querySelector('strong').textContent = feedbackAtual.titulo;
+    painel.querySelector('span').textContent = feedbackAtual.detalhe;
+  }
+  function mostrarFeedback(tipo, titulo, detalhe) {
+    feedbackAtual = { tipo: tipo, titulo: titulo, detalhe: detalhe || '' };
+    tocarBips(tipo === 'sucesso' ? 'sucesso' : (titulo.indexOf('DUPLICADO') !== -1 ? 'duplicado' : 'erro'));
+    atualizarFeedback();
+    if (feedbackTimer) global.clearTimeout(feedbackTimer);
+    feedbackTimer = global.setTimeout(function () {
+      feedbackAtual = { tipo: 'pronto', titulo: 'AGUARDANDO LEITURA', detalhe: 'Scanner pronto.' };
+      atualizarFeedback(); feedbackTimer = null;
+    }, 1000);
+  }
+  function interpretarLeitura(valor) {
+    var bruto = String(valor || '').trim(), codigo = bruto;
+    if (!bruto) return { erro: 'Nenhum código foi recebido.' };
+    if (bruto.charAt(0) === '{') {
+      var payload;
+      try { payload = JSON.parse(bruto); }
+      catch (e) { return { erro: 'QR Code inválido: conteúdo JSON malformado.' }; }
+      if (!payload || typeof payload !== 'object' || payload.t !== 'lm' || payload.id == null) {
+        return { erro: 'QR Code inválido: identificação ou tipo não reconhecido.' };
+      }
+      codigo = String(payload.id).trim();
+    }
+    if (!/^\d{11}$/.test(codigo)) return { erro: 'Código inválido: esperado exatamente 11 números.' };
+    return { codigo: codigo };
+  }
   function iniciar() {
     var empresa = campos.empresa.value.trim();
     var rota = campos.rota.value.trim();
@@ -87,24 +146,44 @@
     UI.avisar('Recebimento iniciado. Faça a leitura dos códigos.', 'sucesso');
   }
   function adicionarCodigo(valor) {
-    var codigo = String(valor || '').trim();
-    if (!codigo) return;
+    var bruto = String(valor || '').trim();
+    if (!bruto) return;
+    var leitura = interpretarLeitura(bruto);
+    if (leitura.erro) {
+      mostrarFeedback('erro', 'CÓDIGO INVÁLIDO', leitura.erro);
+      if (campos.scanner) { campos.scanner.value = ''; campos.scanner.focus(); }
+      return;
+    }
+    var codigo = leitura.codigo;
     var r = atual();
     if (!r || r.finalizadoEm) return;
-    var chave = codigo.toUpperCase();
-    if (r.codigos.some(function (c) { return c.toUpperCase() === chave; })) {
-      UI.avisar('Código já registrado neste recebimento. Duplicidade bloqueada.', 'erro');
-      campos.scanner.value = '';
-      campos.scanner.focus();
+    if (r.codigos.indexOf(codigo) !== -1) {
+      mostrarFeedback('erro', 'PACOTE DUPLICADO', 'Este pacote já foi registrado.');
+      if (campos.scanner) { campos.scanner.value = ''; campos.scanner.focus(); }
       return;
     }
     var ok = mutar(function (d) {
       var alvo = d.recebimentos.filter(function (x) { return x.id === recebimentoId; })[0];
       if (!alvo || alvo.finalizadoEm) throw new Error('Este recebimento não está disponível para leitura.');
-      if (alvo.codigos.some(function (c) { return c.toUpperCase() === chave; })) throw new Error('Código duplicado.');
+      if (alvo.codigos.indexOf(codigo) !== -1) throw new Error('Pacote duplicado.');
       alvo.codigos.push(codigo);
     });
-    if (ok) { campos.scanner.value = ''; campos.scanner.focus(); }
+    if (ok) {
+      mostrarFeedback('sucesso', 'PACOTE CONFIRMADO', codigo);
+      if (campos.scanner) { campos.scanner.value = ''; campos.scanner.focus(); }
+    } else mostrarFeedback('erro', 'FALHA AO REGISTRAR', 'Confira o salvamento antes de continuar.');
+  }
+  function desfazerUltimaLeitura() {
+    var r = atual();
+    if (!r || r.finalizadoEm || !r.codigos.length) return;
+    var codigo = r.codigos[r.codigos.length - 1];
+    if (!global.confirm('Desfazer a última leitura (' + codigo + ')?')) return;
+    var ok = mutar(function (d) {
+      var alvo = d.recebimentos.filter(function (x) { return x.id === recebimentoId; })[0];
+      if (!alvo || alvo.finalizadoEm || !alvo.codigos.length) throw new Error('Não há leitura disponível para desfazer.');
+      alvo.codigos.pop();
+    });
+    if (ok) { mostrarFeedback('erro', 'ÚLTIMA LEITURA DESFEITA', codigo); if (campos.scanner) campos.scanner.focus(); }
   }
   function removerCodigo(indice) {
     var r = atual();
@@ -116,7 +195,10 @@
     var r = atual();
     if (!r || r.finalizadoEm) return;
     if (!r.codigos.length) { UI.avisar('Leia pelo menos um código antes de finalizar.', 'erro'); return; }
-    if (!global.confirm('Finalizar este recebimento com ' + r.codigos.length + ' pacote(s)?')) return;
+    var resumo = 'Finalizar recebimento?\n\nEmpresa: ' + (r.empresa || 'Não informada') +
+      '\nRota: ' + (r.rota || 'Não informada') + '\nColaborador: ' + r.colaborador +
+      '\nTotal de pacotes: ' + r.codigos.length + '\n\nApós finalizar, os códigos não poderão ser alterados.';
+    if (!global.confirm(resumo)) return;
     mutar(function (d) {
       d.recebimentos.filter(function (x) { return x.id === recebimentoId; })[0].finalizadoEm = agora();
     });
@@ -175,28 +257,39 @@
       h('strong', { text: String(r.codigos.length) }), h('span', { text: ' pacote(s) recebido(s)' })
     ]));
     if (!finalizado) {
-      sec.appendChild(UI.campo('Leitura do código de barras', campos.scanner = h('input', {
+      sec.appendChild(h('div', { id: 'xrec-feedback', class: 'xpt-rec-feedback xpt-rec-feedback--' + feedbackAtual.tipo, 'aria-live': 'assertive' }, [
+        h('strong', { text: feedbackAtual.titulo }), h('span', { text: feedbackAtual.detalhe })
+      ]));
+      sec.appendChild(UI.campo('Scanner de código de barras ou QR Code', campos.scanner = h('input', {
         type: 'text', id: 'xrec-scanner', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
-        placeholder: 'Posicione o cursor e leia o código no scanner'
-      }), 'O leitor funciona como teclado: cada leitura deve terminar com Enter.'));
+        placeholder: 'Aponte o scanner para o código de barras ou QR Code'
+      }), 'Aceita código de barras com 11 dígitos ou QR Code no formato {"id":"12345678901","t":"lm"}.'));
       campos.scanner.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') { e.preventDefault(); adicionarCodigo(campos.scanner.value); }
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          var valor = campos.scanner.value;
+          campos.scanner.value = '';
+          adicionarCodigo(valor);
+        }
       });
-      sec.appendChild(h('p', { class: 'texto-apoio', text: 'Mantenha o campo de leitura selecionado para registrar os códigos em sequência.' }));
+      sec.appendChild(h('div', { class: 'acoes-form' }, [
+        h('button', { type: 'button', class: 'botao botao--secundario', id: 'xrec-desfazer', text: 'Desfazer última leitura', disabled: !r.codigos.length, onclick: desfazerUltimaLeitura })
+      ]));
+      sec.appendChild(h('p', { class: 'texto-apoio', text: 'As leituras são confirmadas automaticamente. A lista completa de códigos aparece após a finalização.' }));
     } else {
       sec.appendChild(h('p', { class: 'texto-aviso', text: 'Recebimento finalizado em ' + dataHora(r.finalizadoEm) + '. Os códigos não podem mais ser alterados.' }));
+      var corpo = h('tbody', {}, r.codigos.map(function (codigo, i) {
+        return h('tr', {}, [h('td', { text: String(i + 1) }), h('td', { text: codigo })]);
+      }));
+      sec.appendChild(h('div', { class: 'tabela-rolavel' }, [h('table', { class: 'tabela-modulo' }, [
+        h('thead', {}, [h('tr', {}, ['Nº', 'Código do pacote'].map(function (t) { return h('th', { text: t }); }))]), corpo
+      ])]));
     }
-    var corpo = h('tbody', {}, r.codigos.map(function (codigo, i) {
-      return h('tr', {}, [h('td', { text: String(i + 1) }), h('td', { text: codigo }),
-        h('td', {}, [finalizado ? null : h('button', { type: 'button', class: 'botao botao--perigo', dataset: { removerCodigo: String(i) }, text: 'Remover' })])]);
-    }));
-    sec.appendChild(h('div', { class: 'tabela-rolavel' }, [h('table', { class: 'tabela-modulo' }, [
-      h('thead', {}, [h('tr', {}, ['Nº', 'Código do pacote', 'Ação'].map(function (t) { return h('th', { text: t }); }))]), corpo
-    ])]));
-    sec.appendChild(h('div', { class: 'acoes-form' }, [
+    sec.appendChild(h('div', { class: 'acoes-form' }, finalizado ? [
       h('button', { type: 'button', class: 'botao botao--secundario', text: 'Copiar códigos (tabela)', onclick: function () { copiar(tabelaCodigos(r)); } }),
-      h('button', { type: 'button', class: 'botao botao--secundario', text: 'Gerar PDF / imprimir', onclick: function () { imprimir(r); } }),
-      finalizado ? null : h('button', { type: 'button', class: 'botao botao--primario', text: 'Finalizar recebimento', onclick: finalizar })
+      h('button', { type: 'button', class: 'botao botao--secundario', text: 'Gerar PDF / imprimir', onclick: function () { imprimir(r); } })
+    ] : [
+      h('button', { type: 'button', class: 'botao botao--primario', text: 'Finalizar recebimento', onclick: finalizar })
     ]));
     if (!finalizado && campos.scanner) campos.scanner.focus();
   }
