@@ -1,0 +1,47 @@
+/* Card de instalação PWA — identidade visual do MeliNotepad. */
+.pwa-install-card {
+  width: min(100% - 2rem, 760px);
+  margin: 1rem auto 0;
+  padding: 1rem 1.15rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .85rem 1rem;
+  border: 1px solid #e1c44a;
+  border-left: 5px solid var(--cor-amarelo-escuro, #c98a00);
+  border-radius: 14px;
+  background: linear-gradient(115deg, #fff8d9 0%, #fff 72%);
+  box-shadow: 0 3px 14px rgba(28, 27, 24, .06);
+}
+.pwa-install-card[hidden] { display: none !important; }
+.pwa-install-card__icone {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--cor-amarelo, #ffd400);
+  color: var(--cor-tinta, #1c1b18);
+  font-size: 1.45rem;
+  font-weight: 800;
+}
+.pwa-install-card__conteudo { min-width: 0; }
+.pwa-install-card__conteudo h2 { margin: 0 0 .25rem; font-size: 1rem; }
+.pwa-install-card__conteudo p { margin: 0; color: var(--cor-tinta-suave, #52504a); font-size: .88rem; line-height: 1.45; }
+.pwa-install-card__acoes {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.pwa-install-card__acoes .botao { min-height: 40px; }
+.pwa-install-card__dispensar { font-size: .85rem; }
+.pwa-install-card__ios { grid-column: 2; margin: -.2rem 0 0; color: var(--cor-azul-escuro, #142e78); font-size: .85rem; line-height: 1.5; }
+.pwa-install-card__ios[hidden] { display: none !important; }
+@media (max-width: 520px) {
+  .pwa-install-card { width: calc(100% - 1.5rem); margin-top: .75rem; padding: .9rem; gap: .7rem; }
+  .pwa-install-card__icone { width: 40px; height: 40px; }
+  .pwa-install-card__acoes { grid-column: 1 / -1; }
+  .pwa-install-card__ios { grid-column: 1 / -1; }
+}
