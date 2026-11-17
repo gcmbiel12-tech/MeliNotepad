@@ -96,10 +96,20 @@
   function recuperarSessao() {
     if (!A.configurado()) return;
     el.panel.hidden = false;
-    if (!A.sessao()) {
-      if (!(global.navigator && global.navigator.onLine === false && abrirModoOffline())) mostrarLogin('Entre com sua conta para continuar.');
+
+    var autorizacaoSalva = A.obterAutorizacaoOffline();
+    if (autorizacaoSalva) {
+      var sessaoSalva = A.sessao();
+      var podeSincronizar = !!sessaoSalva && !(global.navigator && global.navigator.onLine === false);
+      mostrarAplicacao(autorizacaoSalva, !podeSincronizar);
       return;
     }
+
+    if (!A.sessao()) {
+      mostrarLogin('Entre com sua conta para continuar.');
+      return;
+    }
+
     mensagem('Verificando sua autorização…');
     tratarContexto().catch(function (e) {
       if (falhaDeConexao(e) && abrirModoOffline()) return;

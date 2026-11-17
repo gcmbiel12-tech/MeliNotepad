@@ -1274,3 +1274,29 @@ A implementação inicial colocou Recebimento XPT como terceira aba interna do m
 - `node --check` em `js/supabase-auth.js`, `js/auth-ui.js`, `tests/unit/supabase-auth.test.js` e `tests/e2e/auth-gate.test.js`: aprovado.
 - `git diff --check`: aprovado.
 - Não foi feito commit, push, deploy ou alteração remota. O comportamento no endereço publicado só estará disponível após publicação da versão atualizada.
+
+
+## Abertura com autorização local sem consulta inicial — 17/11/2026
+
+### Decisão
+- Quando já existe uma autorização operacional previamente validada e salva neste navegador, a abertura do MeliNotepad deve reutilizar esse contexto sem chamar get_my_employee_context no Supabase.
+- O login de uma conta sem autorização local continua consultando o Supabase normalmente. A validação inicial após login permanece necessária para criar o primeiro cache.
+- Logout explícito continua removendo a sessão e a autorização local.
+- Com sessão local presente e navegador online, os módulos e a sincronização continuam disponíveis. Sem sessão ou sem conexão, a abertura usa o modo local e mantém a sincronização pausada.
+- A revalidação prevista para quando uma sessão que entrou em modo offline recebe o evento de reconexão permanece ativa.
+
+### Implementação
+- js/auth-ui.js: recuperarSessao() prioriza a autorização operacional já salva. Se o registro for válido para a identidade da sessão, abre a aplicação diretamente e não consulta o contexto do funcionário durante a inicialização.
+- tests/e2e/auth-gate.test.js: novo cenário garante que a autorização salva abre a aplicação sem RPC de contexto e que a sincronização continua visível quando existe sessão e conexão.
+- service-worker.js: cache estático atualizado para v64.
+
+### Risco e limite
+- A interface passa a confiar na última autorização salva no dispositivo durante a abertura. Uma revogação feita no servidor depois dessa validação não será percebida nessa etapa inicial. Operações remotas ainda dependem dos tokens e das políticas/RPCs do Supabase; isso não transforma a autorização local em uma permissão remota nem garante sincronização.
+- A primeira autorização ainda exige login e validação online. O cache local pode ser removido pelo logout ou por respostas de renovação de sessão que indiquem credenciais inválidas.
+
+### Validação
+- `node --test tests/unit/*.test.js`: 124/124 aprovados.
+- `node tests/e2e/auth-gate.test.js`: aprovado, incluindo abertura com autorização local sem consulta inicial ao contexto Supabase e manutenção da sincronização quando há sessão/conexão.
+- `node tests/e2e/auth-layout.test.js`: aprovado em 7 larguras (320–1280 px), sem overflow horizontal.
+- `node --check` em `js/auth-ui.js`, `tests/e2e/auth-gate.test.js` e `service-worker.js`: aprovado.
+- `git diff --check`: aprovado.

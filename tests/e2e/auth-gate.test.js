@@ -401,7 +401,46 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote) {
       assert.deepStrictEqual(errors, [], 'modo offline e revalidação não geram erros JavaScript');
       await context.close();
     }
-    console.log('PASS auth E2E: bloqueio, login individual e compartilhado, sync por módulo, início vazio na nuvem, conflito, backup, upload de foto XPT, logout e revisão administrativa.');
+    {
+      const agora = Math.floor(Date.now() / 1000);
+      const { context, page, errors } = await novaPagina(browser, true, 'operator', {
+        melinotepad_auth_session_v1: {
+          access_token: 'cached-access-test',
+          refresh_token: 'cached-refresh-test',
+          expires_at: agora + 3600,
+          token_type: 'bearer',
+          user: { id: 'auth-user-test' }
+        },
+        melinotepad_offline_authorization_v1: {
+          versao: 1,
+          userId: 'auth-user-test',
+          contexto: {
+            authorized: true,
+            employeeId: 'employee-1',
+            employeeCode: '0000123',
+            fullName: 'Funcionario Teste',
+            role: 'operator',
+            isPrimaryAdmin: false,
+            sharedAccess: false
+          },
+          validadoEm: new Date().toISOString()
+        }
+      });
+      await page.locator('#auth-header').waitFor({ state: 'visible' });
+      await page.waitForTimeout(200);
+      const resultado = await page.evaluate(() => ({
+        verificacoes: window.__authRequests.filter(x => x.url.endsWith('/rest/v1/rpc/get_my_employee_context')).length,
+        usuario: document.querySelector('#auth-user-label').innerText,
+        syncVisivel: !document.querySelector('#auth-sync-toggle').hidden
+      }));
+      assert.equal(resultado.verificacoes, 0, 'a autorização salva abre o sistema sem consultar o contexto no Supabase');
+      assert.match(resultado.usuario, /Funcionario Teste.*0000123/);
+      assert.equal(resultado.syncVisivel, true, 'a sincronização continua disponível com sessão local presente');
+      assert.deepStrictEqual(errors, [], 'a abertura com autorização salva não gera erros JavaScript');
+      await context.close();
+    }
+
+    console.log('PASS auth E2E: bloqueio, login individual e compartilhado, autorização local sem consulta inicial, sync por módulo, início vazio na nuvem, conflito, backup, upload de foto XPT, logout e revisão administrativa.');
   } finally {
     await browser.close();
   }

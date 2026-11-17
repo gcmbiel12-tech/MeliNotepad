@@ -1,5 +1,12 @@
 # MeliNotepad — Plano Mestre
 
+## Decisão vigente de acesso — 17/11/2026
+
+- Se o navegador já possuir uma autorização operacional previamente validada e salva, a aplicação deve reutilizá-la diretamente na abertura, sem consultar `get_my_employee_context` no Supabase.
+- A primeira autorização de uma conta continua exigindo login e validação online. O logout explícito remove a sessão e o cache local.
+- Com sessão armazenada localmente e conexão, a sincronização continua disponível; sem sessão ou sem conexão, o acesso permanece local e a sincronização fica pausada.
+- A interface passa a confiar na última autorização local durante a abertura. Uma revogação remota posterior não será percebida nessa etapa; operações remotas continuam sujeitas às políticas e RPCs do Supabase.
+
 ## Estado da implantação remota — 08/11/2026
 
 - Projeto Supabase `tllmihednkqlbtfhabwu` vinculado à CLI. As nove migrations pendentes foram aplicadas no ambiente remoto; `supabase migration list --remote` confirmou todas as versões locais e remotas alinhadas.
