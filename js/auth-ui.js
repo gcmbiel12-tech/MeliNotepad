@@ -243,6 +243,18 @@
     el.pendingList = porId('auth-pending-list');
     el.localWarning = porId('auth-local-data-warning');
     var tipoCallback = A.capturarCallback();
+    var parametros = new URLSearchParams(global.location.search || '');
+    var acessoLocalTemporario = parametros.get('modo-local-temporario') === '1';
+
+    if (acessoLocalTemporario && tipoCallback !== 'recovery') {
+      document.documentElement.classList.remove('auth-configured');
+      el.panel.hidden = true;
+      el.header.hidden = true;
+      if (NS.SupabaseSync) NS.SupabaseSync.parar();
+      el.localWarning.hidden = false;
+      el.localWarning.textContent = 'Acesso temporário sem autenticação. Os módulos funcionam localmente; sincronização com o Supabase e recursos administrativos permanecem desativados.';
+      return;
+    }
 
     mostrarLogin('Entre com sua conta para continuar.');
     el.sharedForm.addEventListener('submit', function (event) {

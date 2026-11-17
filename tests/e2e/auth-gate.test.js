@@ -3,7 +3,7 @@ const assert = require('assert');
 
 const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8000') + '/index.html';
 
-async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote) {
+async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote, query) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', acceptDownloads: true });
   const page = await context.newPage();
   const errors = [];
@@ -98,7 +98,7 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote) {
       return json({ message: 'Endpoint não simulado: ' + url }, 404);
     };
   });
-  await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+  await page.goto(BASE + (query || ''), { waitUntil: 'domcontentloaded' });
   return { context, page, errors };
 }
 
@@ -440,7 +440,20 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote) {
       await context.close();
     }
 
-    console.log('PASS auth E2E: bloqueio, login individual e compartilhado, autorização local sem consulta inicial, sync por módulo, início vazio na nuvem, conflito, backup, upload de foto XPT, logout e revisão administrativa.');
+    {
+      const { context, page, errors } = await novaPagina(browser, true, 'operator', null, null, '?modo-local-temporario=1');
+      assert.equal(await page.locator('#auth-panel').isVisible(), false, 'modo temporário oculta a tela de autenticação');
+      assert.equal(await page.locator('#conteudo-principal').isVisible(), true, 'modo temporário libera os módulos');
+      assert.equal(await page.locator('#auth-header').isVisible(), false, 'controles de conta e administração permanecem ocultos');
+      assert.match(await page.locator('#auth-local-data-warning').innerText(), /Acesso temporário sem autenticação.*sincronização.*desativados/i);
+      assert.equal(await page.evaluate(() => window.__authRequests.some(x => x.url.startsWith('https://project.example'))), false, 'modo temporário não chama serviços de autenticação ou sincronização');
+      await page.locator('[data-abrir-modulo="nex"]').click();
+      assert.equal(await page.locator('#nav-voltar-app').isVisible(), true, 'operação NEX pode ser aberta no modo temporário');
+      assert.deepStrictEqual(errors, [], 'modo temporário não gera erros JavaScript');
+      await context.close();
+    }
+
+    console.log('PASS auth E2E: bloqueio, login individual e compartilhado, autorização local sem consulta inicial, sync por módulo, início vazio na nuvem, conflito, backup, upload de foto XPT, logout, revisão administrativa e acesso local temporário.');
   } finally {
     await browser.close();
   }
