@@ -3,7 +3,7 @@
  * Rede primeiro para distribuir imediatamente a versão publicada; cache como
  * fallback para manter o aplicativo disponível sem conexão.
  */
-var CACHE_VERSION = 'v62';
+var CACHE_VERSION = 'v63';
 var CACHE_NAME = 'melinotepad-estatico-' + CACHE_VERSION;
 var ARQUIVOS_ESSENCIAIS = [
   './', './index.html', './css/styles.css', './css/modulos.css', './css/auth.css',

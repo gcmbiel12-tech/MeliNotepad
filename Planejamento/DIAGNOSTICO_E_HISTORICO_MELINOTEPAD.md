@@ -1,5 +1,28 @@
 # MeliNotepad — Diagnóstico Técnico e Histórico
 
+## Correção do fallback de autenticação offline — 17/11/2026
+
+### Causa
+- A validação do contexto operacional retornava HTTP 5xx quando o serviço de autenticação estava temporariamente indisponível.
+- `falhaDeConexao()` em `js/auth-ui.js` só reconhecia falhas sem status HTTP (ex.: `TypeError` de rede). Por isso, um HTTP 503 não ativava a autorização offline já armazenada e a interface voltava para o login.
+
+### Correção
+- `js/auth-ui.js`: respostas HTTP 500–599 agora são classificadas como indisponibilidade temporária e permitem abrir o app com a última autorização operacional previamente validada.
+- Respostas 4xx continuam fora do fallback; erros de autenticação/autorização não devem ser mascarados como falha de conexão.
+- `tests/e2e/auth-gate.test.js`: cenário de recuperação offline agora simula HTTP 503, reproduzindo o erro observado na tela.
+- `service-worker.js`: cache estático atualizado de v62 para v63.
+
+### Segurança e limites
+- Nenhuma senha foi removida ou armazenada de forma diferente.
+- O acesso offline continua exigindo uma autorização operacional previamente validada e salva no próprio navegador.
+- Sincronização e controles administrativos permanecem indisponíveis no modo offline.
+- Ao restabelecer a conexão, o sistema tenta validar novamente a autorização no Supabase; uma negativa explícita continua bloqueando o acesso.
+- A revogação de acesso durante uma desconexão só pode ser percebida quando a validação online voltar a funcionar.
+
+### Validação
+- `npm --prefix tests run unit`: 124/124 aprovados. `node tests/e2e/auth-gate.test.js`: aprovado, agora reproduzindo HTTP 503 e confirmando abertura com a autorização previamente validada, sincronização pausada e revalidação ao reconectar. `node --check` em `js/auth-ui.js`, `service-worker.js` e `tests/e2e/auth-gate.test.js`: aprovado. `git diff --check`: aprovado.
+
+
 ## Implantação Supabase remota — 08/11/2026
 
 - Projeto remoto `tllmihednkqlbtfhabwu` vinculado à Supabase CLI.

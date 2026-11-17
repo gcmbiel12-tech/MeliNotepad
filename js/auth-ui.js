@@ -107,7 +107,9 @@
     });
   }
   function falhaDeConexao(erro) {
-    return !!erro && !erro.status && (erro.name === 'TypeError' || global.navigator && global.navigator.onLine === false);
+    if (!erro) return false;
+    if (erro.status >= 500 && erro.status <= 599) return true;
+    return !erro.status && (erro.name === 'TypeError' || global.navigator && global.navigator.onLine === false);
   }
   function abrirModoOffline() {
     var autorizacao = A.obterAutorizacaoOffline();

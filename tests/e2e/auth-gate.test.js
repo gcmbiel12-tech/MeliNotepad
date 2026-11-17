@@ -381,7 +381,7 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote) {
         Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
         const fetchOriginal = window.fetch;
         window.fetch = (input, options) => !navigator.onLine && String(input).startsWith('https://project.example')
-          ? Promise.reject(new TypeError('Failed to fetch'))
+          ? Promise.resolve(new Response(JSON.stringify({ message: 'Service temporarily unavailable' }), { status: 503, headers: { 'Content-Type': 'application/json' } }))
           : fetchOriginal(input, options);
       });
       await page.reload({ waitUntil: 'domcontentloaded' });
