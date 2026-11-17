@@ -107,8 +107,10 @@ test('sessão próxima da expiração é renovada antes da RPC', async () => {
 test('falha de renovação limpa a sessão expirada', async () => {
   const { auth, valores } = criarAuth(async () => ({ status: 400, body: { message: 'Refresh token expired' } }));
   valores.set('melinotepad_auth_session_v1', JSON.stringify(session('access-old', 'refresh-old', Math.floor(Date.now() / 1000) - 5)));
+  auth.salvarAutorizacaoOffline({ authorized: true, employeeCode: '0000123', fullName: 'Teste', role: 'operator' });
   await assert.rejects(auth.contextoFuncionario(), /Refresh token expired/);
   assert.equal(valores.has('melinotepad_auth_session_v1'), false);
+  assert.equal(valores.has('melinotepad_offline_authorization_v1'), false);
 });
 
 test('logout limpa sessão local mesmo se a revogação remota falhar', async () => {
@@ -208,4 +210,41 @@ test('login compartilhado rejeita senha vazia sem chamar o servidor', async () =
   const { auth, chamadas } = criarAuth(async () => { throw new Error('Não deveria chamar o servidor'); });
   await assert.rejects(auth.entrarCompartilhado(''), /Informe a senha de acesso/);
   assert.equal(chamadas.length, 0);
+});
+
+test('autorização offline guarda somente o contexto validado e permite recuperá-lo', () => {
+  const { auth, valores } = criarAuth(async () => ({ status: 200, body: {} }));
+  valores.set('melinotepad_auth_session_v1', JSON.stringify(session('access-offline', 'refresh-offline')));
+  assert.equal(auth.salvarAutorizacaoOffline({
+    authorized: true, employeeId: 'employee-1', employeeCode: '0000123',
+    fullName: 'Funcionario Teste', role: 'operator'
+  }), true);
+  const cache = JSON.parse(valores.get('melinotepad_offline_authorization_v1'));
+  assert.equal(cache.userId, 'user-1');
+  assert.equal(cache.contexto.employeeCode, '0000123');
+  assert.equal(cache.contexto.fullName, 'Funcionario Teste');
+  assert.equal(JSON.stringify(cache).includes('access-offline'), false);
+  assert.equal(auth.obterAutorizacaoOffline().offline, true);
+});
+
+test('autorização offline não é criada para conta sem acesso operacional', () => {
+  const { auth, valores } = criarAuth(async () => ({ status: 200, body: {} }));
+  assert.equal(auth.salvarAutorizacaoOffline({ authorized: false }), false);
+  assert.equal(valores.has('melinotepad_offline_authorization_v1'), false);
+});
+
+test('falha de rede ao renovar sessão preserva tokens para uso offline', async () => {
+  const { auth, valores } = criarAuth(async () => { throw new TypeError('Failed to fetch'); });
+  valores.set('melinotepad_auth_session_v1', JSON.stringify(session('access-old', 'refresh-old', Math.floor(Date.now() / 1000) - 5)));
+  await assert.rejects(auth.sessaoAtual(), /Failed to fetch/);
+  assert.equal(valores.has('melinotepad_auth_session_v1'), true);
+});
+
+test('logout remove sessão e autorização offline', async () => {
+  const { auth, valores } = criarAuth(async () => ({ status: 401, body: { message: 'Invalid token' } }));
+  valores.set('melinotepad_auth_session_v1', JSON.stringify(session('access-old', 'refresh-old')));
+  auth.salvarAutorizacaoOffline({ authorized: true, employeeCode: '0000123', fullName: 'Teste', role: 'operator' });
+  await auth.sair();
+  assert.equal(valores.has('melinotepad_auth_session_v1'), false);
+  assert.equal(valores.has('melinotepad_offline_authorization_v1'), false);
 });

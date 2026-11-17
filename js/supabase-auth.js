@@ -1,6 +1,7 @@
 (function (global) {
   'use strict';
   var KEY = 'melinotepad_auth_session_v1';
+  var OFFLINE_KEY = 'melinotepad_offline_authorization_v1';
   var cfg = global.MeliNotepadConfig || {};
 
   function configurado() {
@@ -48,6 +49,49 @@
     try { global.sessionStorage.removeItem(KEY); } catch (e) { /* armazenamento indisponível */ }
   }
 
+  function salvarAutorizacaoOffline(ctx) {
+    if (!ctx || ctx.authorized !== true || !ctx.employeeCode || !ctx.fullName) return false;
+    var s = lerSessao();
+    var registro = {
+      versao: 1,
+      userId: s && s.user && s.user.id || null,
+      contexto: {
+        authorized: true,
+        employeeId: ctx.employeeId || null,
+        employeeCode: String(ctx.employeeCode),
+        fullName: String(ctx.fullName),
+        role: String(ctx.role || 'operator'),
+        isPrimaryAdmin: ctx.isPrimaryAdmin === true,
+        sharedAccess: ctx.sharedAccess === true
+      },
+      validadoEm: new Date().toISOString()
+    };
+    try {
+      global.localStorage.setItem(OFFLINE_KEY, JSON.stringify(registro));
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function obterAutorizacaoOffline() {
+    try {
+      var registro = JSON.parse(global.localStorage.getItem(OFFLINE_KEY) || 'null');
+      if (!registro || registro.versao !== 1 || !registro.contexto ||
+          registro.contexto.authorized !== true || !registro.contexto.employeeCode ||
+          !registro.contexto.fullName || !registro.validadoEm) return null;
+      var sessao = lerSessao();
+      var userId = sessao && sessao.user && sessao.user.id || null;
+      if (registro.userId && userId && registro.userId !== userId) return null;
+      return Object.assign({}, registro.contexto, {
+        offline: true,
+        ultimaValidacao: registro.validadoEm
+      });
+    } catch (e) { return null; }
+  }
+
+  function limparAutorizacaoOffline() {
+    try { global.localStorage.removeItem(OFFLINE_KEY); } catch (e) { /* armazenamento indisponível */ }
+  }
+
   function erroDaResposta(data, status) {
     var msg = data && (data.msg || data.message || data.error_description || data.error);
     if (status === 429) return 'Muitas tentativas. Aguarde antes de tentar novamente.';
@@ -85,7 +129,10 @@
     }).then(function (data) {
       return guardarSessao(data);
     }).catch(function (e) {
-      limparSessao();
+      if (e && (e.status === 400 || e.status === 401 || e.status === 403)) {
+        limparSessao();
+        limparAutorizacaoOffline();
+      }
       throw e;
     });
   }
@@ -183,10 +230,10 @@
 
   function sair() {
     var s = lerSessao();
-    if (!s || !configurado()) { limparSessao(); return Promise.resolve(); }
+    if (!s || !configurado()) { limparSessao(); limparAutorizacaoOffline(); return Promise.resolve(); }
     return chamadaProtegida('/auth/v1/logout', { method: 'POST' }, false)
       .catch(function () { /* revogação remota é melhor esforço; sempre limpa a sessão local */ })
-      .then(limparSessao);
+      .then(function () { limparSessao(); limparAutorizacaoOffline(); });
   }
 
   function capturarCallback() {
@@ -264,6 +311,9 @@
     configurado: configurado,
     sessao: lerSessao,
     sessaoAtual: sessaoValida,
+    salvarAutorizacaoOffline: salvarAutorizacaoOffline,
+    obterAutorizacaoOffline: obterAutorizacaoOffline,
+    limparAutorizacaoOffline: limparAutorizacaoOffline,
     entrar: entrar,
     urlLoginGitHub: urlLoginGitHub,
     entrarCompartilhado: entrarCompartilhado,

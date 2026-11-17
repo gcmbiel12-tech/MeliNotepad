@@ -5,6 +5,7 @@
   var el = {};
   var contexto = null;
   var ocupado = false;
+  var modoOffline = false;
 
   function porId(id) { return document.getElementById(id); }
   function mensagem(texto, erro) {
@@ -26,6 +27,7 @@
   }
   function mostrarLogin(texto, erro) {
     contexto = null;
+    modoOffline = false;
     document.documentElement.classList.add('auth-configured');
     el.panel.hidden = false;
     el.loginArea.hidden = false;
@@ -33,12 +35,17 @@
     el.resetForm.hidden = true;
     el.requestForm.hidden = true;
     el.header.hidden = true;
+    if (el.back) el.back.hidden = true;
+    if (el.syncToggle) el.syncToggle.hidden = true;
+    if (el.syncStatus) el.syncStatus.hidden = true;
+    if (el.userLabel) el.userLabel.hidden = true;
     el.localWarning.hidden = true;
     el.adminPanel.hidden = true;
     mensagem(texto || 'Entre com sua conta para continuar.', !!erro);
   }
   function mostrarSemVinculo(texto, erro) {
     contexto = null;
+    modoOffline = false;
     document.documentElement.classList.add('auth-configured');
     el.panel.hidden = false;
     el.loginArea.hidden = true;
@@ -46,28 +53,42 @@
     el.resetForm.hidden = true;
     el.requestForm.hidden = false;
     el.header.hidden = true;
+    if (el.back) el.back.hidden = true;
+    if (el.syncToggle) el.syncToggle.hidden = true;
+    if (el.syncStatus) el.syncStatus.hidden = true;
+    if (el.userLabel) el.userLabel.hidden = true;
     el.localWarning.hidden = true;
     el.adminPanel.hidden = true;
     mensagem(texto || 'Sua conta está autenticada, mas ainda não possui acesso operacional ativo.', !!erro);
   }
-  function mostrarAplicacao(ctx) {
+  function mostrarAplicacao(ctx, offline) {
+    modoOffline = offline === true;
     contexto = ctx;
     document.documentElement.classList.remove('auth-configured');
     el.panel.hidden = true;
     el.header.hidden = false;
-    el.userLabel.textContent = ctx.fullName + ' · ' + ctx.employeeCode;
-    el.adminToggle.hidden = ctx.role !== 'administrator';
+    el.back.hidden = !NS.Shell || !NS.Shell.moduloAtual || NS.Shell.moduloAtual() === 'app';
+    el.userLabel.hidden = false;
+    el.syncToggle.hidden = modoOffline;
+    el.syncStatus.hidden = modoOffline;
+    el.userLabel.textContent = ctx.fullName + ' · ' + ctx.employeeCode + (modoOffline ? ' · OFFLINE' : '');
+    el.adminToggle.hidden = modoOffline || ctx.role !== 'administrator';
     el.adminPanel.hidden = true;
     el.localWarning.hidden = false;
+    el.localWarning.textContent = modoOffline
+      ? 'Modo offline: última autorização validada em ' + new Date(ctx.ultimaValidacao).toLocaleString('pt-BR') + '. Sincronização pausada; a autorização será verificada quando a conexão voltar.'
+      : 'Autenticação ativa; dados ainda locais. Os registros operacionais continuam neste navegador e ainda não sincronizam com o Supabase.';
     mensagem('');
-    if (NS.SupabaseSync) NS.SupabaseSync.iniciar();
+    if (!modoOffline && NS.SupabaseSync) NS.SupabaseSync.iniciar();
   }
   function tratarContexto() {
     return A.contextoFuncionario().then(function (ctx) {
       if (ctx && ctx.authorized === true && ctx.employeeCode && ctx.fullName) {
-        mostrarAplicacao(ctx);
+        A.salvarAutorizacaoOffline(ctx);
+        mostrarAplicacao(ctx, false);
         return ctx;
       }
+      A.limparAutorizacaoOffline();
       mostrarSemVinculo(ctx && ctx.message || 'Sua conta ainda não possui acesso operacional ativo.');
       return null;
     });
@@ -76,14 +97,59 @@
     if (!A.configurado()) return;
     el.panel.hidden = false;
     if (!A.sessao()) {
-      mostrarLogin('Entre com sua conta para continuar.');
+      if (!(global.navigator && global.navigator.onLine === false && abrirModoOffline())) mostrarLogin('Entre com sua conta para continuar.');
       return;
     }
     mensagem('Verificando sua autorização…');
     tratarContexto().catch(function (e) {
+      if (falhaDeConexao(e) && abrirModoOffline()) return;
       mostrarLogin('A sessão existe, mas não foi possível validar a autorização: ' + e.message, true);
     });
   }
+  function falhaDeConexao(erro) {
+    return !!erro && !erro.status && (erro.name === 'TypeError' || global.navigator && global.navigator.onLine === false);
+  }
+  function abrirModoOffline() {
+    var autorizacao = A.obterAutorizacaoOffline();
+    if (!autorizacao) return false;
+    mostrarAplicacao(autorizacao, true);
+    return true;
+  }
+  function entrarModoOfflineAoDesconectar() {
+    if (!contexto || modoOffline) return;
+    var autorizacao = A.obterAutorizacaoOffline();
+    if (!autorizacao) return;
+    if (NS.SupabaseSync) NS.SupabaseSync.parar();
+    mostrarAplicacao(autorizacao, true);
+  }
+  function revalidarAoConectar() {
+    if (!modoOffline) return;
+    if (!A.sessao()) {
+      A.limparAutorizacaoOffline();
+      mostrarLogin('Conexão restabelecida. Entre novamente para validar seu acesso.');
+      return;
+    }
+    mensagem('Conexão restabelecida. Validando sua autorização…');
+    A.contextoFuncionario().then(function (ctx) {
+      if (ctx && ctx.authorized === true && ctx.employeeCode && ctx.fullName) {
+        A.salvarAutorizacaoOffline(ctx);
+        mostrarAplicacao(ctx, false);
+        return;
+      }
+      A.limparAutorizacaoOffline();
+      if (NS.SupabaseSync) NS.SupabaseSync.parar();
+      mostrarSemVinculo(ctx && ctx.message || 'Seu acesso não está mais autorizado.');
+    }).catch(function (e) {
+      if (!A.sessao() || e && (e.status === 401 || e.status === 403)) {
+        A.limparAutorizacaoOffline();
+        if (NS.SupabaseSync) NS.SupabaseSync.parar();
+        mostrarLogin('Não foi possível validar sua autorização. Entre novamente para confirmar seu acesso.', true);
+        return;
+      }
+      mensagem('Não foi possível validar sua autorização. O modo offline continua ativo até a conexão com o servidor ser restabelecida.');
+    });
+  }
+
   function validarEmail(email) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
   }
@@ -155,7 +221,10 @@
     el.resetForm = porId('auth-reset-form');
     el.requestForm = porId('auth-request-form');
     el.header = porId('auth-header');
+    el.back = porId('nav-voltar-app');
     el.userLabel = porId('auth-user-label');
+    el.syncToggle = porId('auth-sync-toggle');
+    el.syncStatus = porId('auth-sync-status');
     el.adminToggle = porId('auth-admin-toggle');
     el.adminPanel = porId('auth-admin-panel');
     el.adminMessage = porId('auth-admin-message');
@@ -285,12 +354,18 @@
       el.resetForm.hidden = false;
       el.requestForm.hidden = true;
       el.header.hidden = true;
+      el.back.hidden = true;
+      el.syncToggle.hidden = true;
+      el.syncStatus.hidden = true;
+      el.userLabel.hidden = true;
       el.localWarning.hidden = true;
       el.adminPanel.hidden = true;
       mensagem('Defina uma nova senha para sua conta.');
       return;
     }
     recuperarSessao();
+    global.addEventListener('offline', entrarModoOfflineAoDesconectar);
+    global.addEventListener('online', revalidarAoConectar);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inicializar);

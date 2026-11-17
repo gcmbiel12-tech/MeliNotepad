@@ -1089,3 +1089,13 @@ O fluxo operacional passou a validar códigos de barras numéricos de exatamente
 ### Recebimento XPT — exclusão de operação
 - Na aba Histórico, cada recebimento pode ser excluído integralmente mediante confirmação.
 - A exclusão remove a operação, seus códigos e sua linha do tempo de status; é uma ação destrutiva e não possui restauração pela interface.
+
+
+## Atualização — autenticação offline (17/11/2026)
+
+- Decisão aprovada: após uma autorização operacional online bem-sucedida, permitir o uso offline com o último contexto validado até que o servidor possa ser consultado novamente.
+- Durante o modo offline, os módulos usam somente dados locais e a sincronização Supabase permanece pausada.
+- Ao recuperar a conexão, o contexto de funcionário deve ser revalidado. Acesso negado ou sessão que não possa mais ser renovada bloqueia a área autenticada.
+- Logout remove a sessão e a autorização offline armazenada.
+- Limite aceito: revogações feitas no servidor durante a desconexão só produzem efeito no dispositivo quando a próxima validação online ocorrer. O cache local não é uma credencial protegida contra adulteração por alguém com controle do dispositivo.
+- Implementação local em 17/11/2026; testes unitários e E2E aprovados. Ainda sem commit, push ou deploy.

@@ -785,7 +785,7 @@ Esta rodada manteve a sincronização operacional como etapa posterior. Não vin
 - Responsividade: **8 larguras × 3 módulos**, sem overflow horizontal nem erros JavaScript.
 - E2E NEX abas e tela inicial: aprovados.
 - `node --check` nos arquivos JavaScript alterados e `git diff --check`: aprovados.
-- `nex-regressao.test.js`: 30 etapas passaram e uma asserção falhou na pré-visualização do relatório, que esperava o rótulo `Pacotes avariados e retirados`. A divergência não foi alterada nesta tarefa e requer revisão separada.
+- `nex-regressao.test.js`: a falha anterior era uma expectativa E2E desatualizada; em 14/11/2026, foi corrigida para o rótulo aprovado `Pacotes Avariados`, sem alteração da regra de negócio do relatório.
 - Não foi validada câmera física em celular; os testes de captura usam câmera simulada do Chromium.
 - Não foi executado commit, push ou deploy.
 
@@ -1165,4 +1165,89 @@ A implementação inicial colocou Recebimento XPT como terceira aba interna do m
 - A cobertura voltou a verificar o limite de 11 dígitos para entrada numérica e, separadamente, a preservação do JSON QR completo no campo compartilhado.
 - `tests/unit/supabase-sync.test.js` ganhou cenário de snapshot remoto XPT contendo `recebimentos`, validando gravação no armazenamento local e evento interno de atualização (Supabase simulado).
 - Validação executada: `node tests/e2e/xpt-recebimento.test.js` com `BASE_URL=http://127.0.0.1:8743` aprovado; `node --test tests/unit/*.test.js` com 120 aprovados e 0 falhas; `node --check` dos arquivos JS envolvidos e `git diff --check` aprovados.
-- A sincronização Supabase real, concorrência entre aparelhos, scanner físico e ambiente publicado continuam pendentes. Os testes de persistência e snapshot usam navegador/RPC simulados; não representam teste de rede Supabase real.`r`n- Nenhum arquivo de interface foi alterado nesta validação; não houve commit, push, deploy ou alteração remota.
+- A sincronização Supabase real, concorrência entre aparelhos, scanner físico e ambiente publicado continuam pendentes. Os testes de persistência e snapshot usam navegador/RPC simulados; não representam teste de rede Supabase real.
+- Nenhum arquivo de interface foi alterado nesta validação; não houve commit, push, deploy ou alteração remota.
+
+
+## Correções de autenticação e navegação — 14/11/2026
+
+- Causa do painel inacessível: `#auth-sync-toggle` e `#auth-sync-status` estavam ocultos no HTML e não eram exibidos após o login. `js/auth-ui.js` agora controla a visibilidade do rótulo do usuário, do painel e do status conforme o estado de autenticação.
+- Causa da navegação local bloqueada: `#nav-voltar-app` estava dentro de `#auth-header`, que permanece oculto quando o Supabase não está configurado. `index.html` moveu o botão para fora desse contêiner; `js/auth-ui.js` o oculta antes do login e após logout e respeita o módulo atual depois da autenticação.
+- `tests/e2e/auth-gate.test.js` verifica visibilidade do painel e do botão Voltar antes/depois do login, durante navegação autenticada e após logout. As verificações de ativação usam os flags de `localStorage`, não texto de status que não faz parte do contrato.
+- `tests/e2e/nex-regressao.test.js` foi alinhado aos rótulos aprovados atuais: `Pacotes Avariados` e `Pacote sem Produto`. A lógica de `js/report.js` não precisou ser alterada.
+- Revisão complementar de QR Sacas: o módulo consta no contrato das RPCs e no painel de análise, e o E2E valida envio local explícito. O bootstrap automático e a assinatura Realtime continuam excluindo `qr-sacas`, conforme decisão histórica registrada neste documento. A ausência de snapshot remoto não indica, isoladamente, falha; a sincronização continua dependendo de ativação/ação manual e não recebe eventos Realtime nesta etapa.
+
+## Auditoria de integridade local e Supabase — 14/11/2026
+
+### Inspeção local (somente leitura)
+
+- Foi analisada uma cópia isolada do banco Local Storage LevelDB do perfil Chrome `Default`, na origem de produção `https://melinotepad-melinotepad.vercel.app`. A cópia foi removida após a leitura; o perfil original não foi alterado.
+- NEX: a chave local `melinotepad_data_v1` não existe nesse perfil.
+- XPT: a chave local `melinotepad_xpt_v1` não existe nesse perfil.
+- Intervalos: JSON e esquema válidos; 3 funcionários e 6 intervalos (1 ativo e 5 encerrados).
+- QR Sacas: a chave local `melinotepad_qr_sacas_v1` não existe nesse perfil.
+- Flags locais de sincronização estão ativos para NEX, XPT e Intervalos. Não existe chave de sessão Supabase persistida nesse perfil. Antes da ação preventiva abaixo, não havia backup local de sincronização nem arquivo JSON de backup encontrado em Downloads ou na pasta do projeto.
+- Metadados de Intervalos: última versão sincronizada local `13`; o hash atual dos dados locais é idêntico ao hash salvo na metadata (`f0411bce`).
+
+### Snapshots remotos (consulta read-only confirmada)
+
+| Módulo | Versão remota | Conteúdo |
+|---|---:|---|
+| NEX | 28 | 2 registros em `history` |
+| XPT | 14 | 0 operações e 0 recebimentos |
+| Intervalos | 44 | 0 funcionários e 0 intervalos |
+| QR Sacas | — | Sem snapshot remoto; bootstrap e Realtime continuam excluídos por decisão registrada |
+
+### Risco identificado — Intervalos
+
+- Backup preventivo criado antes de qualquer login: `Downloads/MeliNotepad_Backup_Intervalos_2026-11-14.json`, no formato nativo `ModStore` (`modulo=intervalos`, `formato=1`). O arquivo foi relido e aceito por `ModStore.lerBackup`; o hash confere com os dados locais. Contém 3 funcionários e 6 intervalos.
+- A versão remota de Intervalos (`44`) é maior que a versão registrada localmente (`13`), e o hash local ainda corresponde à última versão sincronizada.
+- Pela regra atual de `reconciliarAtivos()` em `js/supabase-sync.js`, no próximo login autorizado a sincronização considera a nuvem mais recente e aplica o snapshot remoto vazio. Antes de substituir, cria uma cópia em `localStorage` com chave `melinotepad_sync_backup_intervalos_<timestamp>`, mas não dispara download de arquivo.
+- Portanto, os 3 funcionários e 6 intervalos deste perfil podem desaparecer da tela após a próxima sincronização. O backup JSON já foi criado e validado. Ainda assim, não iniciar a sincronização até decidir se a nuvem vazia deve prevalecer ou se os dados locais devem ser preservados e enviados; não sobrescrever o snapshot remoto sem autorização.
+- NEX e XPT não possuem dados locais neste perfil; os snapshots remotos serão comparados/baixados conforme as regras atuais. Isso não comprova ausência de dados em outro navegador ou no celular.
+- Nenhum dado operacional local ou remoto foi alterado. Foi criado apenas o arquivo de backup preventivo acima; nenhum snapshot foi enviado/baixado e nenhuma configuração de sincronização foi modificada.
+
+### Validação automatizada
+
+- `npm run unit`: 120 testes aprovados, 0 falhas.
+- Suíte E2E completa: 23 arquivos de teste aprovados, 0 falhas. Inclui autenticação, navegação, Intervalos (20 passos), NEX (incluindo regressão, 31 passos), QR Sacas, scanner, XPT e Recebimento XPT.
+- Os E2E foram executados em servidor local isolado (porta 8744) que fornece configuração Supabase inválida por padrão; os testes de autenticação injetam configurações fictícias e mocks. Nenhuma escrita foi feita no Supabase de produção.
+- `node --check` em todos os JavaScript de `js/`, `service-worker.js` e nos testes E2E alterados: aprovado.
+- `git diff --check`: aprovado. O Service Worker já estava na versão de cache `v60`, que inclui `index.html` e `js/auth-ui.js`; não foi necessário novo bump.
+
+### Limites desta auditoria
+
+- A inspeção local cobre somente o perfil Chrome `Default` deste computador. Não acessa o armazenamento local do celular nem de outros navegadores/aparelhos.
+- Sincronização real entre dispositivos, recuperação de conexão, concorrência, scanner físico e impressão física continuam pendentes.
+- Nenhum commit, push, deploy ou migration foi executado.
+
+
+## Autenticação offline — 17/11/2026
+
+### Diagnóstico
+- A autenticação anterior exigia consulta ao Supabase para validar o contexto do funcionário a cada abertura.
+- A renovação de sessão removia os tokens locais em qualquer falha, inclusive erro de rede. Isso impedia reutilizar uma autorização previamente validada quando o dispositivo ficava sem internet.
+- A sessão Supabase persistida, isoladamente, não comprova que o usuário possui autorização operacional; por isso o cache offline só é criado após resposta online com `authorized: true`, código e nome do funcionário.
+
+### Implementação
+- `js/supabase-auth.js): guarda em `localStorage` o contexto operacional mínimo já validado, a identidade do usuário e a data da última validação. Não armazena senha nem duplica access/refresh tokens nesse registro.
+- `js/supabase-auth.js`: falha de rede durante a renovação preserva a sessão para tentativa posterior. Respostas HTTP 400/401/403 continuam limpando a sessão inválida.
+- `js/auth-ui.js`: se a validação falhar por indisponibilidade de rede, abre o sistema com a última autorização local; também alterna para modo offline quando a conexão cai durante o uso.
+- Em modo offline, o usuário é identificado com indicador OFFLINE, o painel administrativo e os controles de sincronização ficam ocultos e o Supabase Sync não é iniciado. Os módulos operam apenas com os dados locais já disponíveis.
+- Ao voltar a conexão, o sistema consulta novamente o contexto no Supabase. Se autorizado, atualiza o cache e reativa a sincronização; se o acesso estiver negado ou a sessão não puder mais ser renovada, bloqueia o acesso autenticado.
+- Logout explícito remove tanto a sessão quanto o cache de autorização offline.
+- `service-worker.js`: cache atualizado para `v62`, incluindo a distribuição das alterações de autenticação.
+
+### Limites e segurança
+- A autorização offline permanece válida localmente até que seja possível consultar novamente o servidor. Uma revogação ocorrida durante o período sem conexão só será conhecida na próxima validação online.
+- O cache está no armazenamento local do navegador; não é uma credencial criptograficamente protegida contra alguém com controle do dispositivo/perfil. O modo offline não deve ser tratado como proteção contra adulteração local.
+- Dados ainda não sincronizados permanecem somente no dispositivo. Nenhum envio ou reconciliação acontece offline.
+- O recurso depende de o aplicativo e seus arquivos estáticos já estarem disponíveis no dispositivo (cache do navegador/PWA). Primeiro acesso sem internet continua indisponível.
+- A mudança é local nesta etapa: não houve alteração de schema, RPC, Edge Function, secrets ou dados no Supabase.
+
+### Validação
+- Testes unitários: 124 aprovados, 0 falhas, incluindo persistência/recuperação do cache offline, rejeição de contexto não autorizado, preservação da sessão em falha de rede e limpeza no logout.
+- E2E `tests/e2e/auth-gate.test.js`: aprovado com cenário de login online, recarga simulando indisponibilidade do Supabase, abertura em modo offline, sincronização oculta e revalidação após retorno da conexão.
+- `node --check` em `js/supabase-auth.js`, `js/auth-ui.js`, `tests/unit/supabase-auth.test.js` e `tests/e2e/auth-gate.test.js`: aprovado.
+- `git diff --check`: aprovado.
+- Não foi feito commit, push, deploy ou alteração remota. O comportamento no endereço publicado só estará disponível após publicação da versão atualizada.

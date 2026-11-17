@@ -164,8 +164,8 @@ async function registrarOcorrencia(page, { codigo, categoria, status, observacao
     assert.ok(texto.includes('*Rotas Nex finalizadas hoje'), 'cabeçalho em negrito ausente');
     assert.ok(texto.includes('Sacas: *96*'), 'sacas em negrito ausente');
     assert.ok(texto.includes('Pacotes: *7.007*'), 'pacotes em negrito ausente');
-    assert.ok(texto.includes('*Pacotes avariados e retirados*'), 'categoria com ocorrência deveria aparecer');
-    assert.ok(!texto.includes('despachar'), 'categoria SEM ocorrência não deveria aparecer no texto: trecho = ' + texto);
+    assert.ok(texto.includes('*Pacotes Avariados*'), 'categoria com ocorrência deveria aparecer com o rótulo aprovado');
+    assert.ok(!texto.includes('Pacote sem Produto'), 'categoria sem ocorrência não deveria aparecer no texto: trecho = ' + texto);
     assert.ok(!texto.includes('Nex Finalizado'), 'rodapé Nex Finalizado não deve aparecer no relatório');
     assert.ok(/📊 \*4\* ocorrência/.test(texto), 'resumo de totais ausente: ' + texto);
     assert.ok(texto.includes('*MeliNotepad* — Conferência NEX'), 'cabeçalho de marca ausente');

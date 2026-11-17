@@ -109,6 +109,7 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote) {
       const { context, page, errors } = await novaPagina(browser, true);
       assert.equal(await page.locator('#auth-panel').isVisible(), true, 'configuração ativa exige autenticação');
       assert.equal(await page.locator('#conteudo-principal').isVisible(), false, 'módulos ficam ocultos antes da autenticação');
+      assert.equal(await page.locator('#auth-sync-toggle').isVisible(), false, 'painel de sincronização fica oculto antes da autenticação');
 
       await page.locator('#auth-login-email').fill('funcionario@example.com');
       await page.locator('#auth-login-password').fill('senha-de-teste');
@@ -116,16 +117,24 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote) {
       await page.locator('#auth-header').waitFor({ state: 'visible' });
       assert.equal(await page.locator('#conteudo-principal').isVisible(), true);
       assert.equal(await page.locator('#auth-panel').isVisible(), false);
+      assert.equal(await page.locator('#auth-user-label').isVisible(), true, 'identificação do usuário aparece após autenticação');
+      assert.equal(await page.locator('#auth-sync-toggle').isVisible(), true, 'painel de sincronização fica acessível após autenticação');
+      assert.equal(await page.locator('#auth-sync-status').isVisible(), true, 'status da sincronização aparece após autenticação');
+      assert.equal(await page.locator('#nav-voltar-app').isVisible(), false, 'voltar fica oculto na tela inicial autenticada');
+      await page.locator('[data-abrir-modulo="nex"]').click();
+      assert.equal(await page.locator('#nav-voltar-app').isVisible(), true, 'voltar aparece ao entrar em um módulo autenticado');
+      await page.locator('#nav-voltar-app').click();
+      assert.equal(await page.locator('#nav-voltar-app').isVisible(), false, 'voltar volta a ficar oculto na tela inicial');
       assert.match(await page.locator('#auth-user-label').innerText(), /Funcionário Teste.*0000123/);
       assert.equal(await page.locator('#auth-local-data-warning').isVisible(), false, 'aviso de dados locais não aparece na interface');
       await page.locator('#auth-sync-toggle').click();
       await page.locator('#auth-sync-list .auth-sync-item').first().waitFor({ state: 'visible' });
       await page.locator('#auth-sync-list .auth-sync-item').first().locator('button').first().click();
-      await page.waitForFunction(() => document.querySelector('#auth-sync-status').textContent.includes('Sincronização ativa: NEX'));
+      await page.waitForFunction(() => { const key = Object.keys(localStorage).find(k => k.startsWith('melinotepad_sync_enabled_v1_')); return key && JSON.parse(localStorage.getItem(key)).nex === true; });
       await page.locator('#auth-sync-list .auth-sync-item').nth(1).locator('button').first().click();
-      await page.waitForFunction(() => document.querySelector('#auth-sync-status').textContent.includes('Sincronização ativa: XPT'));
+      await page.waitForFunction(() => { const key = Object.keys(localStorage).find(k => k.startsWith('melinotepad_sync_enabled_v1_')); return key && JSON.parse(localStorage.getItem(key)).xpt === true; });
       await page.locator('#auth-sync-list .auth-sync-item').nth(2).locator('button').first().click();
-      await page.waitForFunction(() => document.querySelector('#auth-sync-status').textContent.includes('Sincronização ativa: Intervalos'));
+      await page.waitForFunction(() => { const key = Object.keys(localStorage).find(k => k.startsWith('melinotepad_sync_enabled_v1_')); return key && JSON.parse(localStorage.getItem(key)).intervalos === true; });
       const saveLocal = await page.evaluate(() => {
         const nex = window.MeliNotepad.Storage.salvarDados(window.MeliNotepad.Storage.estruturaVazia());
         localStorage.setItem('melinotepad_xpt_v1', JSON.stringify(window.MeliNotepad.XptRegras.padrao()));
@@ -143,6 +152,9 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote) {
       await page.locator('#auth-signout').click();
       await page.locator('#auth-panel').waitFor({ state: 'visible' });
       assert.equal(await page.locator('#conteudo-principal').isVisible(), false, 'logout volta a bloquear os módulos');
+      assert.equal(await page.locator('#auth-sync-toggle').isVisible(), false, 'logout oculta o acesso ao painel de sincronização');
+      assert.equal(await page.locator('#auth-user-label').isVisible(), false, 'logout oculta a identificação do usuário');
+      assert.equal(await page.locator('#nav-voltar-app').isVisible(), false, 'logout oculta o botão de navegação');
       await context.close();
     }
 
@@ -355,6 +367,38 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote) {
       assert.equal(await page.evaluate(() => localStorage.getItem('melinotepad_auth_session_v1').includes('senha-compartilhada-e2e')), false, 'senha compartilhada não fica armazenada na sessão');
       assert.equal(await page.evaluate(() => !!JSON.parse(localStorage.getItem('melinotepad_auth_session_v1')).refresh_token), true, 'tokens persistem sem armazenar a senha');
       assert.deepStrictEqual(errors, [], 'login compartilhado não gera erros JavaScript');
+      await context.close();
+    }
+    {
+      const { context, page, errors } = await novaPagina(browser, true);
+      await page.locator('#auth-login-email').fill('funcionario@example.com');
+      await page.locator('#auth-login-password').fill('senha-de-teste');
+      await page.locator('#auth-login-form button[type="submit"]').click();
+      await page.locator('#auth-header').waitFor({ state: 'visible' });
+      assert.equal(await page.evaluate(() => !!localStorage.getItem('melinotepad_offline_authorization_v1')), true, 'autorização validada é armazenada localmente');
+
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+        const fetchOriginal = window.fetch;
+        window.fetch = (input, options) => !navigator.onLine && String(input).startsWith('https://project.example')
+          ? Promise.reject(new TypeError('Failed to fetch'))
+          : fetchOriginal(input, options);
+      });
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.locator('#auth-header').waitFor({ state: 'visible' });
+      assert.match(await page.locator('#auth-user-label').innerText(), /OFFLINE/);
+      assert.equal(await page.locator('#auth-sync-toggle').isVisible(), false, 'sincronização fica indisponível offline');
+      assert.match(await page.locator('#auth-local-data-warning').innerText(), /Modo offline.*Sincronização pausada/);
+
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
+        window.dispatchEvent(new Event('online'));
+      });
+      await page.waitForFunction(() => {
+        const label = document.querySelector('#auth-user-label');
+        return label && !label.innerText.includes('OFFLINE');
+      });
+      assert.deepStrictEqual(errors, [], 'modo offline e revalidação não geram erros JavaScript');
       await context.close();
     }
     console.log('PASS auth E2E: bloqueio, login individual e compartilhado, sync por módulo, início vazio na nuvem, conflito, backup, upload de foto XPT, logout e revisão administrativa.');
