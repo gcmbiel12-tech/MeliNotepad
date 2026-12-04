@@ -3,14 +3,12 @@
  * Rede primeiro para distribuir imediatamente a versão publicada; cache como
  * fallback para manter o aplicativo disponível sem conexão.
  */
-var CACHE_VERSION = 'v64';
+var CACHE_VERSION = 'v67';
 var CACHE_NAME = 'melinotepad-estatico-' + CACHE_VERSION;
 var ARQUIVOS_ESSENCIAIS = [
-  './', './index.html', './css/styles.css', './css/modulos.css', './css/auth.css',
-  './css/qr-sacas.css', './css/qr-rotas.css', './css/pwa-install.css', './js/supabase-config.js',
-  './js/supabase-auth.js', './js/vendor/supabase-js-2.119.0.js', './js/supabase-sync.js',
-  './js/auth-ui.js', './js/pwa-install.js', './js/save-status.js', './js/constants.js', './js/utils.js',
-  './js/storage.js', './js/vendor/xlsx.full.min.js', './js/vendor/pdf.min.js',
+  './', './index.html', './css/styles.css', './css/modulos.css', './css/qr-sacas.css',
+  './css/qr-rotas.css', './css/pwa-install.css', './js/save-status.js',
+  './js/constants.js', './js/utils.js',  './js/storage.js', './js/vendor/xlsx.full.min.js', './js/vendor/pdf.min.js',
   './js/vendor/pdf.worker.min.js', './js/vendor/jsQR.js', './js/vendor/qrcode.js',
   './js/nex-planilha.js', './js/nex-tabs.js', './js/scanner.js', './js/report.js',
   './js/app.js', './js/modulo-store.js', './js/qr-sacas-regras.js', './js/qr-sacas.js',

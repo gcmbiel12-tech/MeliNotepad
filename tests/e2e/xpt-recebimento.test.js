@@ -7,28 +7,6 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8000') + '/index.html';
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'pt-BR' });
   const page = await context.newPage();
   await page.addInitScript(() => {
-    window.MeliNotepadConfig = { supabaseUrl: 'https://project.example', supabaseAnonKey: 'public-test-key' };
-    window.fetch = async (input, options) => {
-      const url = String(input);
-      const json = data => new Response(JSON.stringify(data), { status: 200, headers: { 'Content-Type': 'application/json' } });
-      if (url.includes('/auth/v1/token?grant_type=password')) return json({
-        access_token: 'access-test', refresh_token: 'refresh-test', expires_in: 3600,
-        user: { id: 'auth-user-test', email: 'funcionario@example.com' }
-      });
-      if (url.endsWith('/rest/v1/rpc/get_my_employee_context')) return json({
-        authorized: true, employeeId: 'employee-1', employeeCode: '0000123',
-        fullName: 'Funcionario Teste', role: 'operator', isPrimaryAdmin: false
-      });
-      if (url.endsWith('/rest/v1/rpc/get_module_snapshot')) {
-        const args = JSON.parse((options && options.body) || '{}');
-        return json({ module: args.p_module_name, version: 0, payload: null, updatedAt: null });
-      }
-      if (url.endsWith('/rest/v1/rpc/save_module_snapshot')) return json({ module: 'xpt', version: 1, updatedAt: new Date().toISOString() });
-      if (url.endsWith('/auth/v1/logout')) return new Response(null, { status: 204 });
-      return json({ message: 'Endpoint nao simulado: ' + url });
-    };
-  });
-  await page.addInitScript(() => {
     window.print = () => {};
     window.__beeps = 0;
     window.AudioContext = class {
@@ -53,10 +31,8 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8000') + '/index.html';
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(BASE, { waitUntil: 'domcontentloaded' });
-  await page.locator('#auth-login-email').fill('funcionario@example.com');
-  await page.locator('#auth-login-password').fill('senha-de-teste');
-  await page.locator('#auth-login-form button[type="submit"]').click();
-  await page.locator('#auth-header').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#auth-panel').isVisible(), false, 'não existe bloqueio de autenticação');
+  assert.equal(await page.evaluate(() => typeof window.MeliNotepadConfig), 'undefined', 'a configuração Supabase não é carregada');
   const ordem = await page.locator('#tela-app [data-abrir-modulo]').evaluateAll(items => items.map(item => item.dataset.abrirModulo));
   assert.deepEqual(ordem, ['nex', 'xpt', 'qr-sacas', 'recebimento-xpt', 'intervalos']);
   await page.locator('[data-abrir-modulo="recebimento-xpt"]').click();
@@ -146,7 +122,6 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8000') + '/index.html';
   assert.match(await page.locator('#xpt-rec-detalhe').innerText(), /Rota 99/);
 
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.locator('#auth-header').waitFor({ state: 'visible' });
   if (await page.locator('#nav-voltar-app').isVisible()) await page.locator('#nav-voltar-app').click();
   await page.locator('[data-abrir-modulo="recebimento-xpt"]').click();
   await page.locator('[data-aba-recebimento="historico"]').click();
