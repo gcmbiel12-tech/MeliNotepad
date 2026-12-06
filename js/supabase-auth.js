@@ -58,6 +58,7 @@
       contexto: {
         authorized: true,
         employeeId: ctx.employeeId || null,
+        internalNumber: Number.isInteger(Number(ctx.internalNumber)) && Number(ctx.internalNumber) > 0 ? Number(ctx.internalNumber) : null,
         employeeCode: String(ctx.employeeCode),
         fullName: String(ctx.fullName),
         role: String(ctx.role || 'operator'),

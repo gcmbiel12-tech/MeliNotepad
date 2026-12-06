@@ -1,11 +1,10 @@
 /**
  * modulo-store.js
- * Armazenamento local seguro e genérico para os módulos XPT e Intervalos.
+ * Armazenamento local genérico para XPT (incluindo Recebimento XPT), Intervalos e QR Sacas.
  * O NEX continua usando storage.js (chave própria, intocada): os registros dos
  * módulos ficam em chaves separadas e nunca se misturam.
  *
- * O estado local continua no LocalStorage. Quando o módulo está ativado,
- * supabase-sync.js envia as alterações ao snapshot compartilhado do Supabase.
+ * O estado dos módulos permanece no LocalStorage, em chaves separadas, sem sincronização remota.
  */
 (function (global) {
   'use strict';

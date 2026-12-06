@@ -2,10 +2,9 @@
  * fotos.js
  * Fotos opcionais separadas do HAND e da carreta por veículo do XPT.
  *
- * ARMAZENAMENTO ATUAL: IndexedDB deste aparelho (persiste ao fechar e reabrir o app).
- * LIMITAÇÃO: as fotos não ficam acessíveis em outros aparelhos; isso exige um serviço de
- * armazenamento central ainda não habilitado para uso operacional. O registro guarda
- * sincronizada=false para que um envio futuro seja idempotente (mesmo id = mesma foto).
+ * ARMAZENAMENTO: IndexedDB deste aparelho (persiste ao fechar e reabrir o app).
+ * As fotos não são sincronizadas nem compartilhadas entre aparelhos.
+ * O campo legado sincronizada=false é mantido nos registros por compatibilidade.
  * Fotos antigas são mantidas; esta camada não exclui registros.
  */
 (function (global) {

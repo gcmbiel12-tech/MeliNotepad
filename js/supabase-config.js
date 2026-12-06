@@ -1,6 +1,6 @@
 /*
  * Configuração pública do cliente Supabase.
- * Preencha apenas com a URL do projeto e a chave publishable/anon pública.
+ * Use somente URL e chave publishable/anon pública.
  * NUNCA coloque service_role, senha administrativa ou outro segredo neste arquivo.
  * Também é possível injetar window.MeliNotepadConfig antes deste script no ambiente de hospedagem.
  */
@@ -8,8 +8,10 @@
   'use strict';
   var recebido = global.MeliNotepadConfig || {};
   var cfg = {
-    supabaseUrl: String(recebido.supabaseUrl || 'https://tllmihednkqlbtfhabwu.supabase.co').trim().replace(/\/+$/, ''),
-    supabaseAnonKey: String(recebido.supabaseAnonKey || 'sb_publishable_ocxuW8n0pFT9ka2apX2_Kw_VlG4KeZN').trim()
+    supabaseUrl: String(Object.prototype.hasOwnProperty.call(recebido, 'supabaseUrl')
+      ? recebido.supabaseUrl : 'https://jmixmyivxnwkwrszptoa.supabase.co').trim().replace(/\/+$/, ''),
+    supabaseAnonKey: String(Object.prototype.hasOwnProperty.call(recebido, 'supabaseAnonKey')
+      ? recebido.supabaseAnonKey : 'sb_publishable_r9fqdpRb8lnew3QUyRtaog_oVVn94qi').trim()
   };
   global.MeliNotepadConfig = cfg;
 

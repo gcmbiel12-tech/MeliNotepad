@@ -2,8 +2,7 @@
  * intervalos.js
  * Tela do Controle de Intervalos (módulo independente do NEX e do XPT).
  * Regras de cálculo ficam em intervalos-regras.js; aqui só há interface e gravação.
- * Dados: LocalStorage, chave própria (melinotepad_intervalos_v1); quando ativado,
- * o snapshot é compartilhado pelo sincronizador Supabase.
+ * Dados: LocalStorage, chave própria (melinotepad_intervalos_v1), sem sincronização remota.
  */
 (function (global) {
   'use strict';

@@ -71,7 +71,10 @@
     el.userLabel.hidden = false;
     el.syncToggle.hidden = modoOffline;
     el.syncStatus.hidden = modoOffline;
-    el.userLabel.textContent = ctx.fullName + ' · ' + ctx.employeeCode + (modoOffline ? ' · OFFLINE' : '');
+    var numeroInterno = Number(ctx.internalNumber);
+    var identificadorInterno = Number.isInteger(numeroInterno) && numeroInterno > 0
+      ? String(numeroInterno).padStart(4, '0') + ' · ' : '';
+    el.userLabel.textContent = ctx.fullName + ' · ' + identificadorInterno + ctx.employeeCode + (modoOffline ? ' · OFFLINE' : '');
     el.adminToggle.hidden = modoOffline || ctx.role !== 'administrator';
     el.adminPanel.hidden = true;
     el.localWarning.hidden = false;
@@ -100,8 +103,12 @@
     var autorizacaoSalva = A.obterAutorizacaoOffline();
     if (autorizacaoSalva) {
       var sessaoSalva = A.sessao();
-      var podeSincronizar = !!sessaoSalva && !(global.navigator && global.navigator.onLine === false);
-      mostrarAplicacao(autorizacaoSalva, !podeSincronizar);
+      // A autorização local mantém a operação disponível enquanto o backend é verificado.
+      // Só libera sincronização depois de confirmar novamente o vínculo no Supabase.
+      mostrarAplicacao(autorizacaoSalva, true);
+      if (sessaoSalva && !(global.navigator && global.navigator.onLine === false)) {
+        revalidarAoConectar();
+      }
       return;
     }
 
@@ -184,7 +191,11 @@
     lista.forEach(function (item) {
       var li = elemento('li', 'auth-pending-item');
       var detalhes = elemento('div', 'auth-pending-item__detalhes');
-      detalhes.appendChild(elemento('strong', '', 'Código: ' + item.employee_code));
+      if (Number.isInteger(Number(item.internal_number)) && Number(item.internal_number) > 0) {
+        detalhes.appendChild(elemento('strong', '', 'ID interno: ' + String(item.internal_number).padStart(4, '0')));
+      }
+      if (item.employee_name) detalhes.appendChild(elemento('span', '', 'Funcionário: ' + item.employee_name));
+      detalhes.appendChild(elemento('strong', '', 'Código operacional: ' + item.employee_code));
       detalhes.appendChild(elemento('span', '', 'Solicitante: ' + (item.requester_email || item.requester_id || 'identidade não disponível')));
       detalhes.appendChild(elemento('span', '', 'Solicitado em: ' + formatarData(item.requested_at)));
       var acoes = elemento('div', 'auth-pending-item__acoes');
@@ -243,18 +254,6 @@
     el.pendingList = porId('auth-pending-list');
     el.localWarning = porId('auth-local-data-warning');
     var tipoCallback = A.capturarCallback();
-    var parametros = new URLSearchParams(global.location.search || '');
-    var acessoLocalTemporario = parametros.get('modo-local-temporario') === '1';
-
-    if (acessoLocalTemporario && tipoCallback !== 'recovery') {
-      document.documentElement.classList.remove('auth-configured');
-      el.panel.hidden = true;
-      el.header.hidden = true;
-      if (NS.SupabaseSync) NS.SupabaseSync.parar();
-      el.localWarning.hidden = false;
-      el.localWarning.textContent = 'Acesso temporário sem autenticação. Os módulos funcionam localmente; sincronização com o Supabase e recursos administrativos permanecem desativados.';
-      return;
-    }
 
     mostrarLogin('Entre com sua conta para continuar.');
     el.sharedForm.addEventListener('submit', function (event) {

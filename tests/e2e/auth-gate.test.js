@@ -1,4 +1,27 @@
-const { chromium } = require('playwright');
+// O fluxo atual e local, sem autenticação. O teste legado fica preservado para referência histórica.
+if (!process.env.MELINOTEPAD_LEGACY_AUTH_TEST) {
+  const { chromium } = require('playwright');
+  const assert = require('node:assert/strict');
+  (async () => {
+    const browser = await chromium.launch();
+    const context = await browser.newContext({ serviceWorkers: 'block' });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    try {
+      await page.goto((process.env.BASE_URL || 'http://127.0.0.1:8000') + '/index.html', { waitUntil: 'domcontentloaded' });
+      assert.equal(await page.locator('#conteudo-principal').isVisible(), true, 'o conteúdo principal abre diretamente');
+      for (const selector of ['#auth-panel', '#auth-header', '#auth-login-form', '#auth-admin-panel', '#auth-sync-panel']) {
+        assert.equal(await page.locator(selector).count(), 0, `interface antiga de autenticação ausente: ${selector}`);
+      }
+      assert.equal(await page.locator('[data-abrir-modulo="nex"]').isVisible(), true);
+      await page.locator('[data-abrir-modulo="nex"]').click();
+      assert.equal(await page.locator('#modulo-nex').isVisible(), true, 'NEX abre sem login');
+      assert.deepEqual(errors, [], 'sem erros JavaScript');
+      console.log('PASS local access E2E: acesso direto, ausência de autenticação e abertura do NEX.');
+    } finally { await context.close(); await browser.close(); }
+  })().catch(error => { console.error(error); process.exit(1); });
+} else {const { chromium } = require('playwright');
 const assert = require('assert');
 
 const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8000') + '/index.html';
@@ -40,6 +63,9 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote, que
         status: status || 200,
         headers: { 'Content-Type': 'application/json' }
       });
+      if (sessionStorage.getItem('__authSupabaseUnavailable') === '1' && url.endsWith('/rest/v1/rpc/get_my_employee_context')) {
+        return json({ message: 'Service temporarily unavailable' }, 503);
+      }
       if (url.includes('/storage/v1/object/xpt-fotos/') && opt.method === 'POST') {
         window.__uploadedPhotos.push({ url, method: opt.method, mime: opt.headers && opt.headers['Content-Type'] });
         return json({ Key: url });
@@ -68,8 +94,8 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote, que
           return json({ authorized: true, employeeId: null, employeeCode: 'COMPARTILHADO', fullName: 'Acesso compartilhado', role: 'operator', isPrimaryAdmin: false, sharedAccess: true });
         }
         return json(isAuthorized
-          ? { authorized: true, employeeId: 'employee-1', employeeCode: '0000123', fullName: 'Funcionário Teste', role: role || 'operator', isPrimaryAdmin: role === 'administrator' }
-          : { authorized: false, message: 'Acesso ainda não habilitado. Solicite acesso ao administrador.' });
+          ? { authorized: true, employeeId: 'employee-1', internalNumber: 1, employeeCode: '0000123', fullName: 'FuncionÃ¡rio Teste', role: role || 'operator', isPrimaryAdmin: role === 'administrator' }
+          : { authorized: false, message: 'Acesso ainda nÃ£o habilitado. Solicite acesso ao administrador.' });
       }
       if (url.endsWith('/rest/v1/rpc/get_module_snapshot')) {
         const args = JSON.parse(opt.body || '{}');
@@ -79,7 +105,7 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote, que
       if (url.endsWith('/rest/v1/rpc/save_module_snapshot')) {
         const args = JSON.parse(opt.body || '{}');
         const snap = window.__snapshots[args.p_module_name];
-        if (args.p_expected_version !== snap.version) return json({ code: '40001', message: 'CONFLICT: versão desatualizada' }, 409);
+        if (args.p_expected_version !== snap.version) return json({ code: '40001', message: 'CONFLICT: versÃ£o desatualizada' }, 409);
         snap.version++;
         snap.payload = args.p_payload;
         snap.updatedAt = new Date().toISOString();
@@ -87,15 +113,15 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote, que
         return json({ module: args.p_module_name, version: snap.version, updatedAt: snap.updatedAt });
       }
       if (url.endsWith('/rest/v1/rpc/request_employee_access')) {
-        return json({ accepted: true, message: 'Se os dados forem elegíveis, a solicitação será analisada.' });
+        return json({ accepted: true, message: 'Se os dados forem elegÃ­veis, a solicitaÃ§Ã£o serÃ¡ analisada.' });
       }
       if (url.endsWith('/rest/v1/rpc/list_pending_access_requests')) {
-        return json([{ request_id: 'request-1', employee_code: '0000042', requested_at: '2026-10-26T12:00:00Z', requester_id: 'auth-user-2', requester_email: 'solicitante@example.com' }]);
+        return json([{ request_id: 'request-1', employee_code: '0000042', requested_at: '2026-10-26T12:00:00Z', requester_id: 'auth-user-2', requester_email: 'solicitante@example.com', internal_number: 42, employee_name: 'FuncionÃ¡rio de Teste' }]);
       }
       if (url.endsWith('/rest/v1/rpc/approve_employee_access') || url.endsWith('/rest/v1/rpc/deny_employee_access')) return new Response(null, { status: 204 });
       if (url.endsWith('/auth/v1/user') && opt.method === 'PUT') return json({ id: 'auth-user-test' });
       if (url.endsWith('/auth/v1/logout')) return new Response(null, { status: 204 });
-      return json({ message: 'Endpoint não simulado: ' + url }, 404);
+      return json({ message: 'Endpoint nÃ£o simulado: ' + url }, 404);
     };
   });
   await page.goto(BASE + (query || ''), { waitUntil: 'domcontentloaded' });
@@ -107,9 +133,9 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote, que
   try {
     {
       const { context, page, errors } = await novaPagina(browser, true);
-      assert.equal(await page.locator('#auth-panel').isVisible(), true, 'configuração ativa exige autenticação');
-      assert.equal(await page.locator('#conteudo-principal').isVisible(), false, 'módulos ficam ocultos antes da autenticação');
-      assert.equal(await page.locator('#auth-sync-toggle').isVisible(), false, 'painel de sincronização fica oculto antes da autenticação');
+      assert.equal(await page.locator('#auth-panel').isVisible(), true, 'configuraÃ§Ã£o ativa exige autenticaÃ§Ã£o');
+      assert.equal(await page.locator('#conteudo-principal').isVisible(), false, 'mÃ³dulos ficam ocultos antes da autenticaÃ§Ã£o');
+      assert.equal(await page.locator('#auth-sync-toggle').isVisible(), false, 'painel de sincronizaÃ§Ã£o fica oculto antes da autenticaÃ§Ã£o');
 
       await page.locator('#auth-login-email').fill('funcionario@example.com');
       await page.locator('#auth-login-password').fill('senha-de-teste');
@@ -117,16 +143,16 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote, que
       await page.locator('#auth-header').waitFor({ state: 'visible' });
       assert.equal(await page.locator('#conteudo-principal').isVisible(), true);
       assert.equal(await page.locator('#auth-panel').isVisible(), false);
-      assert.equal(await page.locator('#auth-user-label').isVisible(), true, 'identificação do usuário aparece após autenticação');
-      assert.equal(await page.locator('#auth-sync-toggle').isVisible(), true, 'painel de sincronização fica acessível após autenticação');
-      assert.equal(await page.locator('#auth-sync-status').isVisible(), true, 'status da sincronização aparece após autenticação');
+      assert.equal(await page.locator('#auth-user-label').isVisible(), true, 'identificaÃ§Ã£o do usuÃ¡rio aparece apÃ³s autenticaÃ§Ã£o');
+      assert.equal(await page.locator('#auth-sync-toggle').isVisible(), true, 'painel de sincronizaÃ§Ã£o fica acessÃ­vel apÃ³s autenticaÃ§Ã£o');
+      assert.equal(await page.locator('#auth-sync-status').isVisible(), true, 'status da sincronizaÃ§Ã£o aparece apÃ³s autenticaÃ§Ã£o');
       assert.equal(await page.locator('#nav-voltar-app').isVisible(), false, 'voltar fica oculto na tela inicial autenticada');
       await page.locator('[data-abrir-modulo="nex"]').click();
-      assert.equal(await page.locator('#nav-voltar-app').isVisible(), true, 'voltar aparece ao entrar em um módulo autenticado');
+      assert.equal(await page.locator('#nav-voltar-app').isVisible(), true, 'voltar aparece ao entrar em um mÃ³dulo autenticado');
       await page.locator('#nav-voltar-app').click();
       assert.equal(await page.locator('#nav-voltar-app').isVisible(), false, 'voltar volta a ficar oculto na tela inicial');
-      assert.match(await page.locator('#auth-user-label').innerText(), /Funcionário Teste.*0000123/);
-      assert.equal(await page.locator('#auth-local-data-warning').isVisible(), false, 'aviso de dados locais não aparece na interface');
+      assert.match(await page.locator('#auth-user-label').innerText(), /FuncionÃ¡rio Teste.*0001.*0000123/);
+      assert.equal(await page.locator('#auth-local-data-warning').isVisible(), false, 'aviso de dados locais nÃ£o aparece na interface');
       await page.locator('#auth-sync-toggle').click();
       await page.locator('#auth-sync-list .auth-sync-item').first().waitFor({ state: 'visible' });
       await page.locator('#auth-sync-list .auth-sync-item').first().locator('button').first().click();
@@ -151,10 +177,10 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote, que
 
       await page.locator('#auth-signout').click();
       await page.locator('#auth-panel').waitFor({ state: 'visible' });
-      assert.equal(await page.locator('#conteudo-principal').isVisible(), false, 'logout volta a bloquear os módulos');
-      assert.equal(await page.locator('#auth-sync-toggle').isVisible(), false, 'logout oculta o acesso ao painel de sincronização');
-      assert.equal(await page.locator('#auth-user-label').isVisible(), false, 'logout oculta a identificação do usuário');
-      assert.equal(await page.locator('#nav-voltar-app').isVisible(), false, 'logout oculta o botão de navegação');
+      assert.equal(await page.locator('#conteudo-principal').isVisible(), false, 'logout volta a bloquear os mÃ³dulos');
+      assert.equal(await page.locator('#auth-sync-toggle').isVisible(), false, 'logout oculta o acesso ao painel de sincronizaÃ§Ã£o');
+      assert.equal(await page.locator('#auth-user-label').isVisible(), false, 'logout oculta a identificaÃ§Ã£o do usuÃ¡rio');
+      assert.equal(await page.locator('#nav-voltar-app').isVisible(), false, 'logout oculta o botÃ£o de navegaÃ§Ã£o');
       await context.close();
     }
 
@@ -171,12 +197,12 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote, que
       await page.locator('#auth-header').waitFor({ state: 'visible' });
       await page.locator('#auth-sync-toggle').click();
       await page.locator('#auth-sync-list .auth-sync-item').first().waitFor({ state: 'visible' });
-      assert.match(await page.locator('#auth-sync-list .auth-sync-item').first().innerText(), /Há dados locais, mas ainda não existe snapshot na nuvem/);
+      assert.match(await page.locator('#auth-sync-list .auth-sync-item').first().innerText(), /HÃ¡ dados locais, mas ainda nÃ£o existe snapshot na nuvem/);
       await page.locator('#auth-sync-list .auth-sync-item').first().getByRole('button', { name: 'Enviar dados locais' }).click();
       await page.waitForFunction(() => window.__snapshots.nex.version === 1);
       assert.equal(await page.evaluate(() => window.__snapshots.nex.payload.history[0].id), 'session-local');
       assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('melinotepad_data_v1')).history[0].id), 'session-local');
-      assert.deepStrictEqual(errors, [], 'migração local inicial não gera erros JavaScript');
+      assert.deepStrictEqual(errors, [], 'migraÃ§Ã£o local inicial nÃ£o gera erros JavaScript');
       await context.close();
     }
 
@@ -203,12 +229,12 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote, que
       await page.locator('#auth-header').waitFor({ state: 'visible' });
       await page.locator('#auth-sync-toggle').click();
       await page.locator('#auth-sync-list .auth-sync-item').first().waitFor({ state: 'visible' });
-      assert.match(await page.locator('#auth-sync-list .auth-sync-item').first().innerText(), /Os dados locais e da nuvem são diferentes/);
-      assert.equal(await page.evaluate(() => window.__snapshots.nex.version), 1, 'não sobrescreve a nuvem sem escolha explícita');
+      assert.match(await page.locator('#auth-sync-list .auth-sync-item').first().innerText(), /Os dados locais e da nuvem sÃ£o diferentes/);
+      assert.equal(await page.evaluate(() => window.__snapshots.nex.version), 1, 'nÃ£o sobrescreve a nuvem sem escolha explÃ­cita');
       await page.locator('#auth-sync-list .auth-sync-item').first().getByRole('button', { name: /Enviar local/ }).click();
       await page.waitForFunction(() => window.__snapshots.nex.version === 2);
       assert.equal(await page.evaluate(() => window.__snapshots.nex.payload.history[0].id), 'session-local');
-      assert.deepStrictEqual(errors, [], 'resolução explícita de conflito não gera erros JavaScript');
+      assert.deepStrictEqual(errors, [], 'resoluÃ§Ã£o explÃ­cita de conflito nÃ£o gera erros JavaScript');
       await context.close();
     }
 
@@ -232,8 +258,8 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote, que
         const key = Object.keys(localStorage).find(k => k.startsWith('melinotepad_sync_backup_nex_'));
         return key ? JSON.parse(localStorage.getItem(key)) : null;
       });
-      assert.equal(backup.dados.history[0].id, 'session-local', 'a versão local foi preservada antes da substituição');
-      assert.deepStrictEqual(errors, [], 'baixar a nuvem com backup não gera erros JavaScript');
+      assert.equal(backup.dados.history[0].id, 'session-local', 'a versÃ£o local foi preservada antes da substituiÃ§Ã£o');
+      assert.deepStrictEqual(errors, [], 'baixar a nuvem com backup nÃ£o gera erros JavaScript');
       await context.close();
     }
 
@@ -250,7 +276,7 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote, que
         localStorage.setItem('melinotepad_xpt_v1', JSON.stringify(dados));
         return window.MeliNotepad.XptRegras.validarDados(dados);
       });
-      assert.deepStrictEqual(prepared, [], 'payload XPT com foto passa pela validação');
+      assert.deepStrictEqual(prepared, [], 'payload XPT com foto passa pela validaÃ§Ã£o');
       await page.locator('#auth-sync-toggle').click();
       await page.locator('#auth-sync-list .auth-sync-item').nth(1).waitFor({ state: 'visible' });
       await page.locator('#auth-sync-list .auth-sync-item').nth(1).getByRole('button', { name: 'Enviar dados locais' }).click();
@@ -261,7 +287,7 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote, que
       assert.equal(upload.mime, 'image/jpeg');
       assert.equal(await page.evaluate(() => window.__snapshots.xpt.payload.operacoes[0].veiculos[0].fotoId), 'foto-e2e');
       assert.equal(await page.evaluate(async () => (await window.MeliNotepad.Fotos.obter('foto-e2e')).sincronizada), true);
-      assert.deepStrictEqual(errors, [], 'sincronização de foto XPT não gera erros JavaScript');
+      assert.deepStrictEqual(errors, [], 'sincronizaÃ§Ã£o de foto XPT nÃ£o gera erros JavaScript');
       await context.close();
     }
 
@@ -271,14 +297,14 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote, que
       await page.locator('#auth-login-password').fill('senha-de-teste');
       await page.locator('#auth-login-form button[type="submit"]').click();
       await page.locator('#auth-request-form').waitFor({ state: 'visible' });
-      assert.equal(await page.locator('#conteudo-principal').isVisible(), false, 'conta sem vínculo não abre os módulos');
+      assert.equal(await page.locator('#conteudo-principal').isVisible(), false, 'conta sem vÃ­nculo nÃ£o abre os mÃ³dulos');
 
       await page.locator('#auth-employee-code').fill('0000042');
       await page.locator('#auth-request-form button[type="submit"]').click();
-      await page.getByText(/Solicitação registrada para análise/).waitFor({ state: 'visible' });
+      await page.getByText(/SolicitaÃ§Ã£o registrada para anÃ¡lise/).waitFor({ state: 'visible' });
       const body = await page.evaluate(() => window.__authRequests);
       assert.ok(body.some(x => x.url.endsWith('/rest/v1/rpc/request_employee_access') && JSON.parse(x.body).p_employee_code === '0000042'));
-      assert.deepStrictEqual(errors, [], 'sem erros JavaScript no fluxo de solicitação');
+      assert.deepStrictEqual(errors, [], 'sem erros JavaScript no fluxo de solicitaÃ§Ã£o');
       await context.close();
     }
 
@@ -291,7 +317,7 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote, que
       await page.locator('#auth-admin-toggle').waitFor({ state: 'visible' });
       await page.locator('#auth-admin-toggle').click();
       await page.locator('#auth-pending-list .auth-pending-item').waitFor({ state: 'visible' });
-      assert.match(await page.locator('#auth-pending-list').innerText(), /0000042.*solicitante@example.com/s);
+      assert.match(await page.locator('#auth-pending-list').innerText(), /0042.*FuncionÃ¡rio de Teste.*0000042.*solicitante@example.com/s);
       await page.locator('#auth-pending-list .auth-pending-item button').first().click();
       await page.waitForFunction(() => window.__authRequests.some(x => x.url.endsWith('/rest/v1/rpc/approve_employee_access')));
       const calls = await page.evaluate(() => window.__authRequests);
@@ -312,7 +338,7 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote, que
       await page.locator('#auth-header').waitFor({ state: 'visible' });
       await page.locator('#auth-sync-toggle').click();
       await page.locator('#auth-sync-list .auth-sync-item').nth(3).waitFor({ state: 'visible' });
-      assert.match(await page.locator('#auth-sync-list .auth-sync-item').nth(3).innerText(), /Há dados locais, mas ainda não existe snapshot na nuvem/);
+      assert.match(await page.locator('#auth-sync-list .auth-sync-item').nth(3).innerText(), /HÃ¡ dados locais, mas ainda nÃ£o existe snapshot na nuvem/);
       await page.locator('#auth-sync-list .auth-sync-item').nth(3).getByRole('button', { name: 'Enviar dados locais' }).click();
       await page.waitForFunction(() => window.__snapshots['qr-sacas'].version === 1);
       const salvo = await page.evaluate(() => window.__snapshots['qr-sacas'].payload);
@@ -364,9 +390,9 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote, que
       const sharedCall = calls.find(x => x.url.endsWith('/functions/v1/shared-login'));
       assert.ok(sharedCall, 'login compartilhado chama a Edge Function');
       assert.equal(JSON.parse(sharedCall.body).password, 'senha-compartilhada-e2e');
-      assert.equal(await page.evaluate(() => localStorage.getItem('melinotepad_auth_session_v1').includes('senha-compartilhada-e2e')), false, 'senha compartilhada não fica armazenada na sessão');
+      assert.equal(await page.evaluate(() => localStorage.getItem('melinotepad_auth_session_v1').includes('senha-compartilhada-e2e')), false, 'senha compartilhada nÃ£o fica armazenada na sessÃ£o');
       assert.equal(await page.evaluate(() => !!JSON.parse(localStorage.getItem('melinotepad_auth_session_v1')).refresh_token), true, 'tokens persistem sem armazenar a senha');
-      assert.deepStrictEqual(errors, [], 'login compartilhado não gera erros JavaScript');
+      assert.deepStrictEqual(errors, [], 'login compartilhado nÃ£o gera erros JavaScript');
       await context.close();
     }
     {
@@ -375,7 +401,7 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote, que
       await page.locator('#auth-login-password').fill('senha-de-teste');
       await page.locator('#auth-login-form button[type="submit"]').click();
       await page.locator('#auth-header').waitFor({ state: 'visible' });
-      assert.equal(await page.evaluate(() => !!localStorage.getItem('melinotepad_offline_authorization_v1')), true, 'autorização validada é armazenada localmente');
+      assert.equal(await page.evaluate(() => !!localStorage.getItem('melinotepad_offline_authorization_v1')), true, 'autorizaÃ§Ã£o validada Ã© armazenada localmente');
 
       await page.addInitScript(() => {
         Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
@@ -386,9 +412,9 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote, que
       });
       await page.reload({ waitUntil: 'domcontentloaded' });
       await page.locator('#auth-header').waitFor({ state: 'visible' });
-      assert.match(await page.locator('#auth-user-label').innerText(), /OFFLINE/);
-      assert.equal(await page.locator('#auth-sync-toggle').isVisible(), false, 'sincronização fica indisponível offline');
-      assert.match(await page.locator('#auth-local-data-warning').innerText(), /Modo offline.*Sincronização pausada/);
+      assert.match(await page.locator('#auth-user-label').innerText(), /0001.*OFFLINE/, 'ID interno permanece visÃ­vel na autorizaÃ§Ã£o offline salva');
+      assert.equal(await page.locator('#auth-sync-toggle').isVisible(), false, 'sincronizaÃ§Ã£o fica indisponÃ­vel offline');
+      assert.match(await page.locator('#auth-local-data-warning').innerText(), /Modo offline.*SincronizaÃ§Ã£o pausada/);
 
       await page.evaluate(() => {
         Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
@@ -398,7 +424,7 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote, que
         const label = document.querySelector('#auth-user-label');
         return label && !label.innerText.includes('OFFLINE');
       });
-      assert.deepStrictEqual(errors, [], 'modo offline e revalidação não geram erros JavaScript');
+      assert.deepStrictEqual(errors, [], 'modo offline e revalidaÃ§Ã£o nÃ£o geram erros JavaScript');
       await context.close();
     }
     {
@@ -427,34 +453,36 @@ async function novaPagina(browser, autorizado, papel, seedLocal, seedRemote, que
         }
       });
       await page.locator('#auth-header').waitFor({ state: 'visible' });
-      await page.waitForTimeout(200);
-      const resultado = await page.evaluate(() => ({
-        verificacoes: window.__authRequests.filter(x => x.url.endsWith('/rest/v1/rpc/get_my_employee_context')).length,
-        usuario: document.querySelector('#auth-user-label').innerText,
-        syncVisivel: !document.querySelector('#auth-sync-toggle').hidden
-      }));
-      assert.equal(resultado.verificacoes, 0, 'a autorização salva abre o sistema sem consultar o contexto no Supabase');
-      assert.match(resultado.usuario, /Funcionario Teste.*0000123/);
-      assert.equal(resultado.syncVisivel, true, 'a sincronização continua disponível com sessão local presente');
-      assert.deepStrictEqual(errors, [], 'a abertura com autorização salva não gera erros JavaScript');
+      await page.waitForFunction(() => !document.querySelector('#auth-user-label').innerText.includes('OFFLINE'));
+      const verificacoesOnline = await page.evaluate(() => window.__authRequests.filter(x => x.url.endsWith('/rest/v1/rpc/get_my_employee_context')).length);
+      assert.ok(verificacoesOnline >= 1, 'a autorizaÃ§Ã£o local Ã© revalidada antes de liberar a sincronizaÃ§Ã£o');
+      assert.match(await page.locator('#auth-user-label').innerText(), /0000123/);
+      assert.equal(await page.locator('#auth-sync-toggle').isVisible(), true, 'a sincronizaÃ§Ã£o Ã© liberada apÃ³s revalidaÃ§Ã£o bem-sucedida');
+
+      await page.evaluate(() => sessionStorage.setItem('__authSupabaseUnavailable', '1'));
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.locator('#auth-header').waitFor({ state: 'visible' });
+      assert.match(await page.locator('#auth-user-label').innerText(), /OFFLINE/, 'falha HTTP 503 mantÃ©m o acesso operacional em contingÃªncia');
+      assert.equal(await page.locator('#auth-sync-toggle').isVisible(), false, 'sincronizaÃ§Ã£o nÃ£o Ã© liberada enquanto o Supabase estiver indisponÃ­vel');
+      assert.match(await page.locator('#auth-local-data-warning').innerText(), /Modo offline.*SincronizaÃ§Ã£o pausada/);
+      assert.deepStrictEqual(errors, [], 'a abertura com autorizaÃ§Ã£o salva e indisponibilidade do Supabase nÃ£o gera erros JavaScript');
       await context.close();
     }
 
     {
       const { context, page, errors } = await novaPagina(browser, true, 'operator', null, null, '?modo-local-temporario=1');
-      assert.equal(await page.locator('#auth-panel').isVisible(), false, 'modo temporário oculta a tela de autenticação');
-      assert.equal(await page.locator('#conteudo-principal').isVisible(), true, 'modo temporário libera os módulos');
-      assert.equal(await page.locator('#auth-header').isVisible(), false, 'controles de conta e administração permanecem ocultos');
-      assert.match(await page.locator('#auth-local-data-warning').innerText(), /Acesso temporário sem autenticação.*sincronização.*desativados/i);
-      assert.equal(await page.evaluate(() => window.__authRequests.some(x => x.url.startsWith('https://project.example'))), false, 'modo temporário não chama serviços de autenticação ou sincronização');
-      await page.locator('[data-abrir-modulo="nex"]').click();
-      assert.equal(await page.locator('#nav-voltar-app').isVisible(), true, 'operação NEX pode ser aberta no modo temporário');
-      assert.deepStrictEqual(errors, [], 'modo temporário não gera erros JavaScript');
+      assert.equal(await page.locator('#auth-panel').isVisible(), true, 'parÃ¢metro temporÃ¡rio nÃ£o pode contornar a autenticaÃ§Ã£o');
+      assert.equal(await page.locator('#conteudo-principal').isVisible(), false, 'mÃ³dulos permanecem protegidos mesmo com o parÃ¢metro antigo');
+      assert.equal(await page.locator('#auth-header').isVisible(), false, 'controles de conta permanecem ocultos antes do login');
+      assert.equal(await page.evaluate(() => window.__authRequests.some(x => x.url.startsWith('https://project.example'))), false, 'sem sessÃ£o nÃ£o hÃ¡ chamadas remotas');
+      assert.deepStrictEqual(errors, [], 'bloqueio do parÃ¢metro antigo nÃ£o gera erros JavaScript');
       await context.close();
     }
 
-    console.log('PASS auth E2E: bloqueio, login individual e compartilhado, autorização local sem consulta inicial, sync por módulo, início vazio na nuvem, conflito, backup, upload de foto XPT, logout, revisão administrativa e acesso local temporário.');
+    console.log('PASS auth E2E: bloqueio, login individual e compartilhado, revalidaÃ§Ã£o da autorizaÃ§Ã£o local, contingÃªncia HTTP 503, sync por mÃ³dulo, conflitos, backup, fotos XPT, logout e revisÃ£o administrativa.');
   } finally {
     await browser.close();
   }
 })().catch(e => { console.error(e); process.exit(1); });
+
+}

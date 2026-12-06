@@ -3,7 +3,7 @@
  * Tela do módulo XPT (expedição): operações, quantidades, gaiolas/auditoria,
  * ocorrências, veículos (com foto do HAND + lacre) e relatórios.
  * Regras em xpt-regras.js. Dados: LocalStorage (melinotepad_xpt_v1) e fotos em
- * IndexedDB; a sincronização compartilhada envia snapshots e fotos ao Supabase.
+ * IndexedDB; os dados e as fotos permanecem neste navegador, sem sincronização remota.
  */
 (function (global) {
   'use strict';

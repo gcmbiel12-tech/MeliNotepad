@@ -1,8 +1,8 @@
 /**
  * storage.js
- * Única camada do aplicativo que conhece o LocalStorage.
- * A interface (app.js) nunca deve chamar localStorage diretamente:
- * sempre passa por salvarDados()/carregarDados() daqui.
+ * Camada de persistência do NEX no LocalStorage.
+ * A interface (app.js) não acessa localStorage diretamente:
+ * usa salvarDados()/carregarDados() desta camada.
  */
 (function (global) {
   'use strict';

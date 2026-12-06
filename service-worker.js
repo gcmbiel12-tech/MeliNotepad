@@ -3,7 +3,7 @@
  * Rede primeiro para distribuir imediatamente a versão publicada; cache como
  * fallback para manter o aplicativo disponível sem conexão.
  */
-var CACHE_VERSION = 'v67';
+var CACHE_VERSION = 'v69';
 var CACHE_NAME = 'melinotepad-estatico-' + CACHE_VERSION;
 var ARQUIVOS_ESSENCIAIS = [
   './', './index.html', './css/styles.css', './css/modulos.css', './css/qr-sacas.css',
@@ -12,7 +12,7 @@ var ARQUIVOS_ESSENCIAIS = [
   './js/vendor/pdf.worker.min.js', './js/vendor/jsQR.js', './js/vendor/qrcode.js',
   './js/nex-planilha.js', './js/nex-tabs.js', './js/scanner.js', './js/report.js',
   './js/app.js', './js/modulo-store.js', './js/qr-sacas-regras.js', './js/qr-sacas.js',
-  './js/qr-rotas.js', './dados/qr-rotas/originais/QRops1-100.txt',
+  './dados/qr-sacas/Sacas-1-200.txt', './js/qr-rotas.js', './dados/qr-rotas/originais/QRops1-100.txt',
   './dados/qr-rotas/originais/QRops101-200.txt', './dados/qr-rotas/originais/QRops201-300.txt',
   './dados/qr-rotas/originais/QROps301-400.txt', './dados/qr-rotas/originais/QRops401.txt',
   './dados/qr-rotas/AM.txt', './dados/qr-rotas/PM.txt', './dados/qr-rotas/SD.txt',
@@ -20,7 +20,7 @@ var ARQUIVOS_ESSENCIAIS = [
   './js/shell.js', './js/telas-iniciais.js', './js/tradutor.js',
   './js/intervalos-regras.js', './js/relatorios-historico.js', './js/intervalos.js',
   './js/xpt-regras.js', './js/xpt-recebimento.js', './js/fotos.js', './js/impressao.js', './js/xpt.js',
-  './manifest.json', './icons/icon-192.png', './icons/icon-512.png'
+  './js/pwa-install.js', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'
 ];
 self.addEventListener('install', function (evento) {
   evento.waitUntil(caches.open(CACHE_NAME).then(function (cache) {

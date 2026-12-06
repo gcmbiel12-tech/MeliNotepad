@@ -1276,7 +1276,7 @@ A implementação inicial colocou Recebimento XPT como terceira aba interna do m
 - Não foi feito commit, push, deploy ou alteração remota. O comportamento no endereço publicado só estará disponível após publicação da versão atualizada.
 
 
-## Abertura com autorização local sem consulta inicial — 17/11/2026
+## Abertura com autorização local sem consulta inicial (histórico supersedido em 19/11/2026) — 17/11/2026
 
 ### Decisão
 - Quando já existe uma autorização operacional previamente validada e salva neste navegador, a abertura do MeliNotepad deve reutilizar esse contexto sem chamar get_my_employee_context no Supabase.
@@ -1300,3 +1300,149 @@ A implementação inicial colocou Recebimento XPT como terceira aba interna do m
 - `node tests/e2e/auth-layout.test.js`: aprovado em 7 larguras (320–1280 px), sem overflow horizontal.
 - `node --check` em `js/auth-ui.js`, `tests/e2e/auth-gate.test.js` e `service-worker.js`: aprovado.
 - `git diff --check`: aprovado.
+
+
+## Reconstrução Supabase em projeto novo e restauração do gate de autenticação — 17/11/2026
+
+### Projeto remoto
+- Projeto oficial identificado: `jmixmyivxnwkwrszptoa`, região `us-west-2`, status `ACTIVE_HEALTHY`, PostgreSQL 17.12. O usuário informou em seguida que o projeto anterior `tllmihednkqlbtfhabwu` foi excluído; não há origem remota disponível para recuperação ou migração.
+- Auth Health e Auth Settings responderam HTTP 200. Email/password está habilitado; GitHub Provider está desabilitado; signup está habilitado no serviço.
+- Aplicadas com sucesso as 14 migrations do repositório, em ordem, e uma migration corretiva adicional. A listagem remota confirma 15 migrations.
+- Tabelas de negócio foram criadas com RLS habilitada. Não há usuários Auth, funcionários, employee_accounts ou snapshots no novo projeto; contagens verificadas em zero. Nenhum dado antigo foi copiado.
+- Edge Function `shared-login` publicada e ativa, versão 1, `verify_jwt=false`. A função mantém validação explícita da chave pública, comparação de senha no servidor e rate limit via RPC; sem secrets específicos e identidade técnica, o fluxo falha fechado e ainda não autentica.
+
+### Segurança
+- O Security Advisor identificou `public.rls_auto_enable()` como SECURITY DEFINER executável anonimamente. Foi criada e aplicada `20261117170000_restrict_rls_auto_enable_function.sql`, que revoga EXECUTE de public/anon/authenticated/service_role. Consulta posterior confirmou que anon e authenticated não podem executá-la.
+- Permanecem 17 avisos INFO de RLS habilitada sem policy: as tabelas de negócio foram projetadas sem acesso direto por roles da aplicação, com acesso por RPCs controladas. Permanecem 7 avisos WARN de funções SECURITY DEFINER acessíveis a authenticated; revisar individualmente as validações internas e grants antes da abertura de produção.
+- Advisor de health sem alertas. Advisor de performance aponta 34 FKs sem índice e 22 índices ainda não usados, em banco recém-criado; nenhuma otimização foi aplicada sem carga real.
+
+### Frontend e proteção
+- `js/supabase-config.js`: URL e chave publishable locais alteradas para o projeto novo; nenhum segredo privilegiado foi inserido.
+- `js/auth-ui.js`: removido o bypass por query `modo-local-temporario=1`. O parâmetro antigo agora não abre os módulos sem autenticação. O acesso por autorização offline previamente validada permanece, conforme decisão explícita anterior.
+- `service-worker.js`: cache atualizado de v64 para v65.
+- `tests/e2e/auth-gate.test.js`: cenário atualizado para garantir que o parâmetro antigo não contorna o gate.
+
+### Validação executada
+- Suíte unitária repetida após a remoção do bypass: 124/124 aprovados.
+- E2E de autenticação aprovado após remoção do bypass, cobrindo login individual/compartilhado simulado, gate, sync, logout e revisão administrativa.
+- E2E responsivo aprovado em 7 larguras (320–1280 px), sem overflow horizontal.
+- E2E de persistência de sessão aprovado.
+- `node --check` nos arquivos JS alterados e `git diff --check` aprovados.
+- Auth Health/Settings HTTP 200; isso confirma disponibilidade do serviço, não autenticação de usuário real.
+
+### Pendências e limites
+- Criar usuário Auth inicial, inserir o cadastro real do funcionário e executar `app_private.bootstrap_first_administrator(text, uuid)` via procedimento SQL controlado. A função exige funcionário ativo existente e usuário Auth já criado.
+- Configurar Authentication > URL Configuration: Site URL de produção e redirect URLs do domínio Vercel/local. Habilitar GitHub Provider e cadastrar OAuth Client ID/Secret apenas se o login GitHub for desejado.
+- Provisionar secrets `SHARED_ACCESS_PASSWORD`, `SHARED_AUTH_EMAIL`, `SHARED_AUTH_PASSWORD`, `SHARED_ACCESS_RATE_LIMIT_PEPPER` e `SHARED_LOGIN_PUBLIC_API_KEY`; criar usuário Auth técnico dedicado e registrá-lo em `app_private.shared_access_identities`.
+- A CLI local continua vinculada ao ref antigo em `supabase/.temp/project-ref`; não usar `supabase db push` até relink explícito. A conexão GitHub/Supabase não foi validada.
+- Nenhum commit, push ou deploy Vercel foi executado. A produção ainda não recebeu a nova configuração do frontend.
+
+### Auditoria complementar — 18/11/2026
+- Reconsultado o Security Advisor: permanecem 17 avisos INFO de RLS habilitada sem policy e 7 avisos WARN de RPCs SECURITY DEFINER executáveis por authenticated. As tabelas sem policy não concedem acesso direto às roles da aplicação; o desenho usa RPCs controladas.
+- Inspecionadas as definições completas das sete RPCs sinalizadas: `approve_employee_access` e `deny_employee_access` exigem administrador ativo; `list_pending_access_requests` também; `get_module_snapshot` e `save_module_snapshot` exigem funcionário ou identidade compartilhada ativa; `get_my_employee_context` exige sessão e só retorna contexto vinculado/compartilhado; `request_employee_access` exige sessão e aplica limite de solicitações. As funções internas `assert_active_administrator`, `bootstrap_first_administrator` e `register_shared_login_attempt` não são executáveis por anon/authenticated.
+- `register_shared_login_attempt` valida `auth.role() = service_role`, hash IP SHA-256 e registra bloqueio após 10 falhas por janela, com bloqueio de 15 minutos.
+- Teste HTTP real da Edge Function `shared-login` retornou 503 com a mensagem de configuração pendente. Resultado esperado: sem secrets e identidade técnica, não emite tokens (falha fechada).
+- Testes locais repetidos: `node --test tests/unit/*.test.js` — 124/124 aprovados; `node tests/e2e/auth-gate.test.js` — aprovado; `node tests/e2e/auth-session-reload.test.js` — aprovado; `git diff --check` — aprovado. O primeiro E2E inicialmente falhou porque o teste assume porta 8000 e o servidor do projeto escuta em 4173; repetição com `BASE_URL=http://127.0.0.1:4173` passou sem alterar os testes.
+- O MCP Supabase disponível não oferece operação para gravar Edge Function secrets nem alterar Auth Site URL/Redirect URLs. Esses passos permanecem no Dashboard/CLI autenticado. O primeiro administrador também depende dos dados reais do funcionário e da criação prévia do usuário Auth; nenhum dado foi inventado ou cadastrado.
+
+
+## Continuidade operacional durante indisponibilidade do Supabase — 19/11/2026
+
+### Causa e ajuste
+- A abertura com autorização local anteriormente liberava a sincronização apenas com base em `navigator.onLine`. Esse indicador informa conectividade do navegador, não disponibilidade do Supabase; uma falha HTTP 503 podia deixar a interface em estado online e iniciar tentativas de sincronização antes da revalidação do vínculo.
+- `js/auth-ui.js`: ao encontrar autorização local, abre imediatamente em modo offline. Se houver sessão armazenada e o navegador indicar conexão, executa `get_my_employee_context` em segundo plano. Somente uma resposta autorizada libera a sincronização; HTTP 5xx/falha de rede mantém a operação local, enquanto negativa explícita ou sessão inválida bloqueia o acesso.
+- `tests/e2e/auth-gate.test.js`: cobre revalidação bem-sucedida e indisponibilidade HTTP 503 com `navigator.onLine` verdadeiro.
+- `tests/e2e/offline-contingency.test.js`: novo teste verifica instalação/cache do Service Worker, abertura do aplicativo sem internet com autorização previamente validada e acesso à tela inicial NEX usando os arquivos em cache.
+
+### Validação executada
+- `node --test tests/unit/*.test.js`: 124/124 aprovados.
+- `node tests/e2e/auth-gate.test.js`: aprovado, incluindo o cenário de HTTP 503 e sincronização bloqueada.
+- `node tests/e2e/offline-contingency.test.js`: aprovado — cache dos arquivos essenciais, abertura sem internet, autorização offline e acesso ao NEX.
+- `node --check` nos arquivos de teste e `git diff --check`: aprovados.
+
+### Limites
+- O primeiro acesso ao aplicativo ainda exige internet e uma autorização online prévia; a contingência só funciona em navegador/dispositivo que já tenha recebido e mantido os arquivos PWA e a autorização local.
+- Durante indisponibilidade não há sincronização entre dispositivos. Os dados novos permanecem no dispositivo até a revalidação e sincronização posteriores.
+- Revogação de acesso durante a indisponibilidade não pode ser detectada até o serviço responder novamente.
+- Alterações locais ainda não foram enviadas ao GitHub nem publicadas no Vercel.
+
+
+## Identificador interno sequencial de pessoas — 19/11/2026
+
+### Decisão e implementação
+- Aprovado pelo usuário: identificadores internos compostos somente por números, gerados em sequência para facilitar a identificação dos cadastros.
+- Mantidos sem alteração os campos existentes: `employees.id` (UUID técnico), `employees.employee_code` (código operacional de sete dígitos) e todos os relacionamentos que usam UUID.
+- Criada a coluna `public.employees.internal_number` como `integer GENERATED ALWAYS AS IDENTITY`, com restrição de valor positivo e unicidade. A exibição deve completar com zeros à esquerda para quatro posições (ex.: 0001).
+- A sequência é gerenciada pelo PostgreSQL e não deve ser reiniciada ou reutilizada em exclusões.
+- Migration local `supabase/migrations/20261119190000_add_employee_internal_number.sql` criada e aplicada ao projeto Supabase `jmixmyivxnwkwrszptoa`. A consulta de schema confirmou tipo integer, geração IDENTITY ALWAYS, check positivo, unicidade e RLS ainda habilitada.
+- Não foram inseridos cadastros de pessoas nem alterados dados existentes. A interface ainda precisa apresentar o novo número no fluxo de cadastro/gestão de pessoas.
+
+
+## Identificador interno de funcionários e primeiro administrador — 19/11/2026
+
+- A coluna `employees.internal_number` é gerada automaticamente pelo PostgreSQL, sequencial, positiva e única. A interface apresenta quatro dígitos (ex.: 0001), sem substituir o UUID técnico nem o código operacional de sete dígitos.
+- A RPC `get_my_employee_context` retorna o identificador interno somente no contexto do próprio funcionário autenticado. O acesso compartilhado recebe `internalNumber: null`.
+- A lista administrativa de solicitações inclui identificador interno e nome quando o código solicitado corresponde a um cadastro existente; a aprovação continua exigindo validação externa da identidade.
+- Primeiro administrador provisionado após confirmação de usuário Auth com e-mail confirmado: cadastro ativo, ID interno 0001, código operacional preservado e vínculo `administrator / is_primary_admin` ativo.
+- Validações: 124 testes unitários aprovados; E2E auth-gate, recarga de sessão e layout responsivo aprovados. Nenhum commit, push ou deploy realizado.
+
+- Configuração Supabase injetada: propriedade explicitamente vazia (`supabaseUrl`/`supabaseAnonKey`) é respeitada para desativar a integração em testes ou ambientes isolados; propriedades omitidas continuam usando os padrões do projeto.
+
+
+## Retomada da operação local sem Supabase — 04/12/2026
+
+### Decisão vigente
+- O usuário definiu que o MeliNotepad deve funcionar diretamente em localhost, sem login, autenticação, Supabase ou dependência de internet para as funções operacionais.
+- Os dados permanecem no armazenamento local do navegador. Não foi solicitada implementação de backup/recuperação; recursos de exportação já existentes devem ser preservados.
+- Os arquivos antigos de Auth/Supabase e as migrations foram preservados como histórico/rollback. Não são carregados pelo ponto de entrada atual.
+
+### Alterações desta etapa
+- service-worker.js: cache atualizado de v67 para v68 e incluído js/pwa-install.js no precache, pois o script é carregado pelo index.html e precisa estar disponível no uso offline.
+- tests/e2e/offline-contingency.test.js: substituída a validação antiga, que exigia sessão e arquivos de autenticação, por uma validação de funcionamento local sem autenticação. O teste verifica cache dos recursos essenciais, abertura offline, persistência local do NEX e leitura dos 884 QR Codes distribuídos nos seis arquivos locais de QR Rotas.
+- js/intervalos.js, js/modulo-store.js e js/xpt.js: comentários técnicos atualizados para refletir a persistência local e a ausência de sincronização remota. Nenhuma regra operacional foi alterada nesses arquivos.
+- O commit a736220 já havia removido do carregamento do index.html os scripts e estilos de autenticação/Supabase e retirado esses arquivos do precache. Esse commit está na branch main; as alterações desta etapa ainda não foram commitadas nem enviadas.
+
+### Validação executada
+- node --check service-worker.js: aprovado.
+- node --check tests/e2e/offline-contingency.test.js: aprovado.
+- node tests/e2e/offline-contingency.test.js em http://127.0.0.1:8743: aprovado; abertura offline, persistência NEX e 884 QR Codes locais.
+- node --test tests/unit/*.test.js: 127/127 aprovados. A suíte ainda contém testes legados de Auth/Supabase; esses testes validam código histórico isoladamente e não significam que a integração esteja ativa no aplicativo.
+- 21 E2E operacionais aprovados: Intervalos, NEX abas/auditoria/cancelamento/distribuição/edição/fotos/melhorias/regressão, PWA, QR Rotas, QR Sacas/importação/PDF/scanner, responsividade, tela inicial, XPT auditoria/câmera/importação e Recebimento XPT.
+- git diff --check: aprovado; Git emitiu apenas avisos de conversão LF/CRLF em arquivos já modificados.
+
+### Estado e pendências
+- O index.html ainda contém marcação HTML antiga de autenticação, mas todos esses blocos estão ocultos e nenhum script de Auth/Supabase é carregado. A marcação foi preservada nesta etapa para evitar alteração de seletores usados por testes existentes.
+- Os comentários de módulos ativos que mencionavam sincronização Supabase foram corrigidos. Não foram encontrados imports de Auth/Supabase nos scripts operacionais verificados; permanecem apenas textos/IDs antigos na marcação HTML e os arquivos históricos não carregados.
+- Os testes E2E legados auth-gate.test.js, auth-layout.test.js e auth-session-reload.test.js não foram executados nesta rodada porque testam o fluxo de autenticação que deixou de fazer parte do escopo.
+- Nenhum dado operacional do navegador foi apagado ou migrado. Nenhum commit, push, deploy ou alteração remota foi realizado nesta etapa.
+- A auditoria de funcionamento offline foi validada no Chromium/localhost; câmera física e comportamento em aparelhos móveis reais não foram testados nesta rodada.
+
+### Próximo passo
+- Revisar e, se autorizado pelo escopo vigente, retirar a marcação HTML residual de autenticação e atualizar os testes/documentação legados; depois concluir a auditoria dos módulos em uso local, sem iniciar backup/recuperação.
+
+
+## Persistência local validada — Bloco 4 concluído — 04/12/2026
+
+- NEX: `melinotepad_data_v1` no LocalStorage, via `storage.js`.
+- XPT e Recebimento XPT: compartilham intencionalmente a chave `melinotepad_xpt_v1` e a validação de `XptRegras`; o recebimento não possui uma base separada.
+- Intervalos: `melinotepad_intervalos_v1` no LocalStorage, via `ModStore`.
+- QR Sacas: `melinotepad_qr_sacas_v1` no LocalStorage, via `ModStore`.
+- Fotos de veículos XPT e fotos de ocorrências NEX: banco `melinotepad_fotos_v1`, object store `fotos`, no IndexedDB. O XPT guarda o ID da imagem no registro do veículo e o blob no IndexedDB.
+- QR Rotas: catálogo de leitura fornecido pelos seis arquivos de texto locais em `dados/qr-rotas`; não é uma coleção operacional gravável no LocalStorage.
+- Preferências auxiliares (módulo inicial, idioma e dispensa do aviso PWA) também usam chaves locais separadas.
+- Não foi identificada necessidade de migrar os dados nem de alterar o formato de persistência. Nenhum dado do navegador foi apagado ou transformado.
+- Foi criado `tests/e2e/xpt-fotos-persistencia.test.js`, que comprova a gravação do vínculo do veículo no LocalStorage e da imagem no IndexedDB, seguida de recarga e leitura do mesmo blob.
+- E2E executados nesta rodada: Intervalos (20 etapas), XPT auditoria (persistência após reload), XPT Recebimento (persistência após reload), QR Sacas e NEX fotos/relatório. Todos aprovados. Novo E2E de fotos XPT aprovado.
+- Testes unitários: 127 aprovados, 0 falhas.
+- Comentários de `storage.js`, `modulo-store.js` e `fotos.js` foram ajustados para descrever a arquitetura local real. Nenhuma lógica de negócio ou esquema de dados foi alterado.
+- Resultado: Bloco 4 concluído. A persistência local dos módulos está coberta por testes de recarga; a validação integrada de todos os módulos sem internet permanece para o bloco seguinte.
+
+
+## Correção de dependência offline — Bloco 5 — 04/12/2026
+
+- Na revisão das chamadas de rede dos scripts carregados pelo `index.html`, foram encontradas somente duas leituras `fetch`, ambas para arquivos estáticos locais: os seis arquivos de QR Rotas e `dados/qr-sacas/Sacas-1-200.txt`.
+- Os arquivos de QR Rotas já estavam no precache do Service Worker. O catálogo `dados/qr-sacas/Sacas-1-200.txt`, usado para associar os payloads completos aos registros de QR Sacas, não estava no precache. Isso poderia deixar a associação de payloads indisponível quando o app fosse aberto sem internet.
+- Correção: incluído `./dados/qr-sacas/Sacas-1-200.txt` em `ARQUIVOS_ESSENCIAIS` e atualizado o cache para `v69`. Nenhuma URL externa foi introduzida.
+- O E2E offline foi ampliado para conferir os scripts e arquivos essenciais, baixar os 200 registros do catálogo QR Sacas pelo cache, associar o payload da saca 1 sem internet, abrir NEX, XPT, Recebimento XPT, Intervalos e QR Sacas, e carregar os 884 registros de QR Rotas.
+- Resultado do E2E offline ampliado: aprovado, sem erros JavaScript.
+- Bloco 5 continua em andamento: o teste confirma abertura dos módulos e disponibilidade dos catálogos sem internet; ainda falta validar fluxos operacionais completos em modo offline e realizar validação de câmera em aparelho físico.

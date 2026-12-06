@@ -1,11 +1,31 @@
 # MeliNotepad — Plano Mestre
 
-## Decisão vigente de acesso — 17/11/2026
+## Decisão vigente: operação local sem Supabase — 04/12/2026
 
-- Se o navegador já possuir uma autorização operacional previamente validada e salva, a aplicação deve reutilizá-la diretamente na abertura, sem consultar `get_my_employee_context` no Supabase.
-- A primeira autorização de uma conta continua exigindo login e validação online. O logout explícito remove a sessão e o cache local.
-- Com sessão armazenada localmente e conexão, a sincronização continua disponível; sem sessão ou sem conexão, o acesso permanece local e a sincronização fica pausada.
-- A interface passa a confiar na última autorização local durante a abertura. Uma revogação remota posterior não será percebida nessa etapa; operações remotas continuam sujeitas às políticas e RPCs do Supabase.
+Esta decisão prevalece sobre as instruções históricas de autenticação e sincronização abaixo:
+
+- O MeliNotepad deve abrir diretamente em localhost, sem tela de login, autenticação ou bloqueio de acesso.
+- Os módulos operacionais devem funcionar sem Supabase e sem depender de internet para as funções essenciais.
+- Os dados continuam salvos localmente no navegador, usando LocalStorage e IndexedDB conforme cada módulo.
+- O escopo atual é manter e validar as funcionalidades existentes de NEX, XPT, Intervalos, QR Sacas, QR Rotas e Recebimento XPT. Não criar funcionalidades novas de backup e recuperação nesta etapa.
+- Recursos de exportação/backup que já fazem parte dos módulos devem ser preservados; não ampliar nem remover esses recursos sem decisão específica.
+- Arquivos antigos de autenticação, Supabase e testes relacionados ficam preservados por enquanto, mas não devem ser carregados pelo aplicativo. A remoção definitiva depende de auditoria de referências e autorização.
+- A validação deve priorizar operação local, persistência e funcionamento offline. Não fazer commit, push ou publicação sem autorização específica.
+
+### Estado de execução em 04/12/2026
+- Blocos 1 e 2: diagnóstico e retirada da inicialização de Auth/Supabase concluídos; o commit `a736220` já está na branch `main`.
+- Bloco 3: acesso direto sem login está validado no fluxo atual.
+- Bloco 4: persistência local de NEX, XPT/Recebimento XPT, Intervalos, QR Sacas e fotos em IndexedDB validada após recarga; QR Rotas usa os arquivos locais de catálogo. Testes registrados no Diagnóstico e Histórico.
+- Bloco 5: em andamento — chamadas de rede ativas limitadas a catálogos estáticos locais; o E2E offline confirma abertura de todos os módulos, catálogo QR Sacas (200 payloads) e QR Rotas (884 registros). Ainda faltam fluxos operacionais completos offline e validação em aparelho físico.
+- Backup e recuperação não fazem parte do escopo atual; funcionalidades de exportação já existentes devem ser preservadas.
+
+## Decisão vigente de acesso — 19/11/2026
+
+- A primeira autorização continua exigindo login e validação online. Depois disso, a última autorização operacional validada é mantida localmente para contingência.
+- Na abertura com autorização local, o aplicativo entra imediatamente em modo offline para manter a operação disponível; se houver sessão e conectividade, consulta o Supabase em segundo plano.
+- A sincronização só é liberada após resposta online confirmando `authorized: true`. HTTP 5xx ou falha de rede mantém o acesso local e a sincronização pausada; negativa explícita ou sessão inválida bloqueia o acesso.
+- Logout explícito remove a sessão e o cache de autorização offline.
+- Revogações feitas durante uma indisponibilidade só podem ser aplicadas quando a validação online voltar. O cache local não protege contra adulteração por alguém com controle do dispositivo.
 
 ## Estado da implantação remota — 08/11/2026
 
@@ -1105,4 +1125,43 @@ O fluxo operacional passou a validar códigos de barras numéricos de exatamente
 - Ao recuperar a conexão, o contexto de funcionário deve ser revalidado. Acesso negado ou sessão que não possa mais ser renovada bloqueia a área autenticada.
 - Logout remove a sessão e a autorização offline armazenada.
 - Limite aceito: revogações feitas no servidor durante a desconexão só produzem efeito no dispositivo quando a próxima validação online ocorrer. O cache local não é uma credencial protegida contra adulteração por alguém com controle do dispositivo.
-- Implementação local em 17/11/2026; testes unitários e E2E aprovados. Ainda sem commit, push ou deploy.
+- Implementação inicial em 17/11/2026; comportamento de abertura foi reforçado em 19/11/2026 para revalidar a autorização antes de liberar sincronização. Testes unitários e E2E aprovados. Ainda sem commit, push ou deploy.
+
+
+## Reconstrução do backend Supabase — 17/11/2026
+
+- Novo projeto oficial: `jmixmyivxnwkwrszptoa` (região `us-west-2`), status `ACTIVE_HEALTHY`. O usuário informou que o projeto anterior `tllmihednkqlbtfhabwu` foi excluído; portanto, não há backend antigo disponível para recuperação ou migração.
+- As 14 migrations existentes do MeliNotepad foram aplicadas ao projeto novo, reconstruindo identidade, solicitações de acesso, dados NEX/XPT/Intervalos, auditoria, snapshots versionados, Storage de fotos, identidade compartilhada, rate limit e Realtime.
+- Migration adicional `20261117170000_restrict_rls_auto_enable_function.sql` revoga execução da função auxiliar `public.rls_auto_enable()` por `anon`, `authenticated` e `service_role`; o privilégio foi verificado como negado a anon e authenticated.
+- Edge Function `shared-login` publicada e ativa (versão 1; `verify_jwt=false`, com validação própria de chave pública e senha no servidor). Secrets específicos e identidade técnica ainda precisam ser provisionados.
+- `js/supabase-config.js` local aponta para o projeto novo com chave publishable. `js/auth-ui.js` não aceita mais o parâmetro público `modo-local-temporario=1`, para que a autenticação não possa ser contornada por URL. O fluxo de autorização offline já validada permanece conforme decisão anterior. Cache estático atualizado para v66 após o reforço da contingência.
+- O novo banco está sem usuários Auth, funcionários, vínculos e snapshots (contagens verificadas em zero). Nenhum dado operacional do projeto antigo foi migrado.
+- Pendências antes de produção: cadastrar o primeiro usuário Auth e funcionário; executar o bootstrap do administrador principal por procedimento controlado; configurar Site URL/Redirect URLs; habilitar GitHub Provider se o login GitHub for desejado; provisionar secrets e identidade técnica do login compartilhado; revisar os avisos restantes do Security Advisor; validar login real e sincronização entre dispositivos.
+- O Security Advisor não aponta falhas de health. Permanecem avisos INFO de tabelas RLS sem políticas (acesso direto foi deliberadamente fechado e os fluxos usam RPCs) e avisos WARN para RPCs SECURITY DEFINER acessíveis a usuários autenticados, que exigem revisão de guards/grants. O Advisor de performance aponta FKs sem índice e índices ainda não usados; não foram alterados nesta etapa.
+- O projeto local da Supabase CLI ainda contém referência antiga em `supabase/.temp/project-ref`; não executar `supabase db push` pela CLI até relink explícito para o novo projeto. A integração GitHub/Supabase não foi validada nesta etapa.
+- Alterações locais sem commit/push/deploy: `js/supabase-config.js`, `js/auth-ui.js`, `service-worker.js`, `tests/e2e/auth-gate.test.js`, `tests/e2e/offline-contingency.test.js` e a migration adicional acima.
+- Auditoria complementar em 18/11/2026: as sete RPCs SECURITY DEFINER acessíveis a authenticated foram inspecionadas. Todas têm guard interno coerente com o fluxo (administrador ativo nas ações de aprovação/negação/listagem; funcionário/identidade compartilhada ativa para snapshots; sessão autenticada para contexto e solicitação). A função de bootstrap e os guards internos não são executáveis por anon/authenticated.
+- A Edge Function `shared-login` foi testada no endpoint remoto e retornou HTTP 503 com mensagem de configuração pendente, confirmando falha fechada enquanto os secrets não existem. O código e a RPC de rate limit foram revisados; a RPC exige `service_role` e não é executável por anon/authenticated.
+- Testes repetidos em 18/11/2026: unitários 124/124 aprovados; E2E `auth-gate.test.js` e `auth-session-reload.test.js` aprovados após iniciar o servidor local e apontar `BASE_URL` para a porta 4173; `git diff --check` aprovado (apenas avisos de conversão LF/CRLF).
+- Bloqueio restante: sem e-mail, nome e código real do funcionário, não é possível criar o primeiro Auth user/employee nem executar o bootstrap administrativo. O MCP disponível não expõe operação de gravação de secrets nem configuração de Auth Site URL/Redirect URLs; esses itens precisam ser feitos no Dashboard/CLI autenticado pelo proprietário.
+
+
+## Identificador interno sequencial de pessoas — 19/11/2026
+
+- Cada cadastro em `public.employees` recebe automaticamente um `internal_number` numérico e único, iniciado em 1.
+- A interface deve exibir o número com quatro dígitos, por exemplo `0001`, `0002`, sem armazenar zeros artificiais no banco.
+- O número é independente de `employee_code` (código operacional de sete dígitos) e do UUID técnico usado nos relacionamentos.
+- A sequência não deve ser reiniciada nem reutilizar números após exclusões.
+- Migration: `supabase/migrations/20261119190000_add_employee_internal_number.sql`. Aplicada ao Supabase novo em 19/11/2026 e conferida no schema remoto.
+- A interface de administração/cadastro de pessoas ainda precisa exibir esse identificador quando o fluxo de cadastro for implementado.
+
+
+## Identificador interno de funcionários e primeiro administrador — 19/11/2026
+
+- A coluna `employees.internal_number` é gerada automaticamente pelo PostgreSQL, sequencial, positiva e única. A interface apresenta quatro dígitos (ex.: 0001), sem substituir o UUID técnico nem o código operacional de sete dígitos.
+- A RPC `get_my_employee_context` retorna o identificador interno somente no contexto do próprio funcionário autenticado. O acesso compartilhado recebe `internalNumber: null`.
+- A lista administrativa de solicitações inclui identificador interno e nome quando o código solicitado corresponde a um cadastro existente; a aprovação continua exigindo validação externa da identidade.
+- Primeiro administrador provisionado após confirmação de usuário Auth com e-mail confirmado: cadastro ativo, ID interno 0001, código operacional preservado e vínculo `administrator / is_primary_admin` ativo.
+- Validações: 124 testes unitários aprovados; E2E auth-gate, recarga de sessão e layout responsivo aprovados. Nenhum commit, push ou deploy realizado.
+
+- Configuração Supabase injetada: propriedade explicitamente vazia (`supabaseUrl`/`supabaseAnonKey`) é respeitada para desativar a integração em testes ou ambientes isolados; propriedades omitidas continuam usando os padrões do projeto.
