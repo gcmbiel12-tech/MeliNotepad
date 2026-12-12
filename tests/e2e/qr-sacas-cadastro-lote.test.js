@@ -21,7 +21,7 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8743') + '/index.html';
     });
     await page.goto(BASE);
     await page.locator('[data-abrir-modulo="qr-sacas"]').click();
-    await page.locator('#qr-sacas-app').getByRole('button', { name: '+ Adicionar sacas em lote' }).click();
+    await page.locator('#qr-sacas-app').getByRole('button', { name: '+ Adicionar Rotas e Sacas' }).click();
     const entrada = page.locator('#qr-sacas-lote-texto');
     await entrada.fill('K1 10-15\nK2 16-19,20,25-30');
     await page.waitForFunction(() => document.getElementById('qr-sacas-lote-confirmar')?.disabled === false);
@@ -38,7 +38,7 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8743') + '/index.html';
     assert.deepEqual(estado.rotas[1].sacas.map(saca => saca.numero), ['16','17','18','19','20','25','26','27','28','29','30']);
     assert.equal(new Set(estado.rotas.flatMap(rota => rota.sacas.map(saca => saca.id))).size, 17, 'IDs devem ser exclusivos');
 
-    await page.locator('#qr-sacas-app').getByRole('button', { name: '+ Adicionar sacas em lote' }).click();
+    await page.locator('#qr-sacas-app').getByRole('button', { name: '+ Adicionar Rotas e Sacas' }).click();
     await entrada.fill('K1 10');
     assert.match(await page.locator('#qr-sacas-lote-previa').innerText(), /cadastradas/);
     assert.equal(await page.locator('#qr-sacas-lote-confirmar').isDisabled(), true);

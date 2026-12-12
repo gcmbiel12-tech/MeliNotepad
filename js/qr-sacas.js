@@ -345,14 +345,6 @@
     });
     controleCopiasGlobal.appendChild(criar('span', '', 'C\u00f3pias por saca'));
     controleCopiasGlobal.appendChild(valorCopiasGlobal);
-    acoesRotas.appendChild(botao('+ Rota', 'botao--primario', function () {
-      var nome = global.prompt('Nome da nova rota:');
-      if (nome === null) return;
-      nome = nome.trim();
-      if (!nome) { UI.avisar('Informe o nome da rota.', 'erro'); return; }
-      if (dados.rotas.some(function (r) { return r.nome.toLocaleLowerCase() === nome.toLocaleLowerCase(); })) { UI.avisar('Já existe uma rota com esse nome.', 'erro'); return; }
-      if (salvar(function (estado) { estado.rotas.push({ id: id('rota'), nome: nome, sacas: [] }); })) manterRolagem(renderizar);
-    }));
     var painelCadastroLote = criar('section', 'qr-sacas__cadastro-lote');
     painelCadastroLote.hidden = true;
     painelCadastroLote.setAttribute('aria-label', 'Adicionar sacas em lote');
@@ -379,7 +371,7 @@
       atualizarPreviaCadastroLote();
     }));
     painelCadastroLote.appendChild(acoesCadastroLote);
-    acoesRotas.appendChild(botao('+ Adicionar sacas em lote', 'botao--secundario', function () {
+    acoesRotas.appendChild(botao('+ Adicionar Rotas e Sacas', 'botao--secundario', function () {
       painelCadastroLote.hidden = !painelCadastroLote.hidden;
       if (!painelCadastroLote.hidden) entradaCadastroLote.focus();
     }));
