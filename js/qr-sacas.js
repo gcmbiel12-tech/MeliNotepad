@@ -357,7 +357,7 @@
     painelCadastroLote.hidden = true;
     painelCadastroLote.setAttribute('aria-label', 'Adicionar sacas em lote');
     painelCadastroLote.appendChild(criar('h3', '', 'Adicionar sacas em lote'));
-    painelCadastroLote.appendChild(criar('p', 'texto-apoio', 'Informe uma rota por linha. Use intervalos e n\u00fameros separados por v\u00edrgula. Ex.: K1 10-15\nK2 16-19,20,25-30'));
+    painelCadastroLote.appendChild(criar('p', 'texto-apoio', 'Informe uma rota por linha. Rotas que ainda n\u00e3o existem ser\u00e3o criadas automaticamente. Use intervalos e n\u00fameros separados por v\u00edrgula. Ex.: K1 10-15\nK2 16-19,20,25-30'));
     var entradaCadastroLote = criar('textarea', 'qr-sacas__cadastro-lote-entrada');
     entradaCadastroLote.id = 'qr-sacas-lote-texto';
     entradaCadastroLote.rows = 5;
@@ -393,17 +393,14 @@
         rota.sacas.forEach(function (saca) { numerosExistentes[String(Number(saca.numero))] = rota.nome; });
       });
       var rotasResolvidas = [];
-      var faltantes = [];
       var repetidos = [];
       resultado.entradas.forEach(function (entrada) {
         var rota = dados.rotas.find(function (item) { return item.nome.toLocaleLowerCase() === entrada.rota.toLocaleLowerCase(); });
-        if (!rota) { faltantes.push(entrada.rota); return; }
         entrada.numeros.forEach(function (numero) {
           if (numerosExistentes[String(numero)] !== undefined) repetidos.push(numero + ' (rota ' + numerosExistentes[String(numero)] + ')');
         });
-        rotasResolvidas.push({ id: rota.id, nome: rota.nome, numeros: entrada.numeros });
+        rotasResolvidas.push({ id: rota ? rota.id : null, nome: rota ? rota.nome : entrada.rota, numeros: entrada.numeros, nova: !rota });
       });
-      if (faltantes.length) return { valido: false, erro: 'Crie ou importe estas rotas antes de adicionar sacas: ' + faltantes.join(', ') + '.' };
       if (repetidos.length) return { valido: false, erro: 'Estas numera\u00e7\u00f5es j\u00e1 est\u00e3o cadastradas: ' + repetidos.join(', ') + '.' };
       return { valido: true, entradas: rotasResolvidas, total: resultado.total };
     }
@@ -416,7 +413,8 @@
         previaCadastroLote.appendChild(criar('p', 'qr-sacas__cadastro-lote-erro', analise.erro));
         return;
       }
-      previaCadastroLote.appendChild(criar('strong', '', analise.entradas.length + (analise.entradas.length === 1 ? ' rota - ' : ' rotas - ') + analise.total + (analise.total === 1 ? ' saca' : ' sacas')));
+      var novasRotas = analise.entradas.filter(function (entrada) { return entrada.nova; }).length;
+      previaCadastroLote.appendChild(criar('strong', '', analise.entradas.length + (analise.entradas.length === 1 ? ' rota' : ' rotas') + (novasRotas ? ' (' + novasRotas + (novasRotas === 1 ? ' nova)' : ' novas)') : '') + ' - ' + analise.total + (analise.total === 1 ? ' saca' : ' sacas')));
       analise.entradas.forEach(function (entrada) {
         var amostra = entrada.numeros.slice(0, 30).join(', ');
         if (entrada.numeros.length > 30) amostra += ', ...';
@@ -429,8 +427,12 @@
       if (!analise.valido) { atualizarPreviaCadastroLote(); return; }
       var gravou = salvar(function (estado) {
         analise.entradas.forEach(function (entrada) {
-          var destino = estado.rotas.find(function (rota) { return rota.id === entrada.id; });
-          if (!destino) throw new Error('A rota ' + entrada.nome + ' n\u00e3o existe mais. Atualize a tela e tente novamente.');
+          var destino = entrada.id ? estado.rotas.find(function (rota) { return rota.id === entrada.id; }) : estado.rotas.find(function (rota) { return rota.nome.toLocaleLowerCase() === entrada.nome.toLocaleLowerCase(); });
+          if (!destino) {
+            destino = { id: id('rota'), nome: entrada.nome, sacas: [] };
+            estado.rotas.push(destino);
+          }
+          entrada.id = destino.id;
           entrada.numeros.forEach(function (numero) {
             var numeroTexto = String(numero);
             var duplicado = estado.rotas.some(function (rota) { return rota.sacas.some(function (saca) { return String(Number(saca.numero)) === numeroTexto; }); });
