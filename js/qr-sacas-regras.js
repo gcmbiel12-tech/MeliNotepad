@@ -37,6 +37,55 @@
     return { valido: true, numeros: numeros };
   }
 
+  function parsearCadastroLote(texto) {
+    var linhas = String(texto || '').split(/\r?\n/);
+    var entradas = [];
+    var porRota = Object.create(null);
+    var vistos = Object.create(null);
+    var total = 0;
+    for (var i = 0; i < linhas.length; i++) {
+      var linha = linhas[i].trim();
+      if (!linha) continue;
+      var separacao = linha.match(/^(\S+)\s+(.+)$/);
+      if (!separacao) return { valido: false, erro: 'Linha ' + (i + 1) + ': informe a rota e os n\u00fameros. Ex.: K1 10-15.' };
+      var nomeRota = separacao[1].trim();
+      var chaveRota = nomeRota.toLocaleLowerCase();
+      var entrada = porRota[chaveRota];
+      if (!entrada) {
+        entrada = { rota: nomeRota, numeros: [] };
+        porRota[chaveRota] = entrada;
+        entradas.push(entrada);
+      }
+      var itens = separacao[2].split(',');
+      for (var j = 0; j < itens.length; j++) {
+        var item = itens[j].trim();
+        if (!item) return { valido: false, erro: 'Linha ' + (i + 1) + ': existe um item vazio na numera\u00e7\u00e3o.' };
+        var faixa = item.match(/^(\d+)\s*-\s*(\d+)$/);
+        var inicio;
+        var fim;
+        if (faixa) {
+          inicio = numeroInteiro(faixa[1]);
+          fim = numeroInteiro(faixa[2]);
+          if (!inicio || !fim || fim < inicio) return { valido: false, erro: 'Linha ' + (i + 1) + ': intervalo inv\u00e1lido (' + item + ').' };
+          if (fim - inicio + 1 > 5000 || total + (fim - inicio + 1) > 5000) return { valido: false, erro: 'O cadastro excede o limite de 5.000 sacas.' };
+        } else {
+          inicio = numeroInteiro(item);
+          fim = inicio;
+          if (!inicio) return { valido: false, erro: 'Linha ' + (i + 1) + ': n\u00famero inv\u00e1lido (' + item + ').' };
+        }
+        for (var numero = inicio; numero <= fim; numero++) {
+          var chaveNumero = String(numero);
+          if (vistos[chaveNumero]) return { valido: false, erro: 'A saca ' + numero + ' foi informada mais de uma vez no cadastro.' };
+          vistos[chaveNumero] = true;
+          entrada.numeros.push(numero);
+          total++;
+        }
+      }
+    }
+    if (!entradas.length) return { valido: false, erro: 'Informe ao menos uma rota com n\u00fameros ou intervalos.' };
+    return { valido: true, entradas: entradas, total: total };
+  }
+
   function interpretarPayload(bruto) {
     var objeto;
     try { objeto = typeof bruto === 'string' ? JSON.parse(bruto) : bruto; }
@@ -89,6 +138,7 @@
   NS.QRSacasRegras = {
     numeroInteiro: numeroInteiro,
     parsearSelecao: parsearSelecao,
+    parsearCadastroLote: parsearCadastroLote,
     interpretarPayload: interpretarPayload,
     ajustarSequencia: ajustarSequencia
   };

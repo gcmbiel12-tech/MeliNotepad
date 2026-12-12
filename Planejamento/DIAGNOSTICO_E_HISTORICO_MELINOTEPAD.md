@@ -611,7 +611,7 @@ Esta rodada manteve a sincronização operacional como etapa posterior. Não vin
 
 ### Limites mantidos
 
-- A sincroniza\u00e7\u00e3o segue como \u00faltima etapa e n\u00e3o foi ativada. Nenhuma configura\u00e7\u00e3o remota foi vinculada, consultada ou alterada; nenhuma migra\u00e7\u00e3o remota foi executada.
+- A sincronização segue como última etapa e não foi ativada. Nenhuma configuração remota foi vinculada, consultada ou alterada; nenhuma migração remota foi executada.
 - O container `supabase_vector_MeliNotepad` continua em reinicialização por falha de conectividade IPv6 com o endpoint Docker. Não foi reiniciado nem teve sua configuração alterada, pois banco, Auth e Storage estão saudáveis e a necessidade desse serviço ainda não foi estabelecida.
 - Ainda faltam validação de reset local em ambiente descartável, testes em dispositivo físico e integração real do Supabase autorizada.
 
@@ -1446,3 +1446,39 @@ A implementação inicial colocou Recebimento XPT como terceira aba interna do m
 - O E2E offline foi ampliado para conferir os scripts e arquivos essenciais, baixar os 200 registros do catálogo QR Sacas pelo cache, associar o payload da saca 1 sem internet, abrir NEX, XPT, Recebimento XPT, Intervalos e QR Sacas, e carregar os 884 registros de QR Rotas.
 - Resultado do E2E offline ampliado: aprovado, sem erros JavaScript.
 - Bloco 5 continua em andamento: o teste confirma abertura dos módulos e disponibilidade dos catálogos sem internet; ainda falta validar fluxos operacionais completos em modo offline e realizar validação de câmera em aparelho físico.
+
+
+## QR Sacas - cadastro em lote por rota - 12/12/2026
+
+- Foi adicionada a a??o "Adicionar sacas em lote". A funcion?ria pode informar uma rota por linha, com intervalos e n?meros individuais, por exemplo: `K1 10-15` e `K2 16-19,20,25-30`.
+- O parser valida formato, intervalos, limite de 5.000 sacas e repeti??es dentro da entrada, inclusive entre rotas. A interface confere se as rotas j? existem e bloqueia numera??es j? cadastradas, preservando a regra atual de unicidade global das sacas.
+- A pr?via mostra a quantidade de rotas e sacas por rota. O cadastro s? ? gravado ap?s confirma??o e usa uma ?nica muta??o do ModStore; n?o altera o formato de persist?ncia nem os IDs das rotas existentes.
+- Quando o cat?logo local de QR j? est? carregado, os payloads originais correspondentes s?o associados ?s novas sacas. N?meros fora do cat?logo permanecem sem payload, conforme o comportamento atual.
+- A a??o global antiga "+ Sacas", que solicitava rota e numera??o por prompts, foi substitu?da pelo cadastro em lote. O bot?o individual dentro de cada rota foi preservado.
+- Arquivos: `js/qr-sacas-regras.js`, `js/qr-sacas.js`, `css/qr-sacas.css`, `tests/unit/qr-sacas-regras.test.js`, `tests/e2e/qr-sacas.test.js`, `tests/e2e/qr-sacas-cadastro-lote.test.js` e `service-worker.js` (cache v70 para v71).
+- Valida??o: 129 testes unit?rios aprovados; `node --check` nos scripts e testes E2E alterados; `git diff --check` sem erros. O E2E de navegador n?o foi executado neste ambiente porque Playwright n?o est? instalado e o servidor local de teste n?o est? ativo.
+- Nenhum cadastro local foi migrado ou apagado. Nenhum commit, push ou deploy foi realizado.
+
+
+## QR Sacas - gerenciamento e organizacao - 12/12/2026
+
+- O painel passou a exibir indicadores dinamicos de rotas cadastradas, total de sacas e sacas selecionadas. O contador de selecao acompanha a marcacao individual e por rota.
+- As rotas continuam recolhidas inicialmente; a pesquisa existente foi preservada e agora informa explicitamente quando nao ha correspondencias. A pesquisa continua localizando tanto nomes de rotas quanto numeros de sacas.
+- Cada saca passou a ter uma acao de remocao individual com confirmacao. A remocao atualiza a persistencia local, remove eventual selecao daquela saca e atualiza os indicadores. A remocao de rota existente permanece inalterada.
+- Arquivos desta etapa: `js/qr-sacas.js`, `css/qr-sacas.css`, `tests/e2e/qr-sacas-gerenciamento.test.js` e `service-worker.js` (cache v71 para v72).
+- E2E de cadastro em lote, gerenciamento e fluxo principal QR Sacas aprovados no navegador. Testes unitarios: 129/129 aprovados. Sintaxe JavaScript e git diff --check aprovados.
+- Nenhuma estrutura de dados foi alterada; nenhum commit, push ou deploy foi realizado.
+
+
+
+## QR Sacas - Bloco 3: central de impressão (12/12/2026)
+
+- Reunidas as ações de impressão em uma central própria no painel QR Sacas.
+- Mantidos os três formatos existentes: A4 tradicional, A4 adesiva e Zebra.
+- Mantida a configuração de cópias global e por rota; o controle global foi reposicionado para a central.
+- Adicionada pré-visualização textual da seleção, agrupada por rota, com total de sacas e etiquetas conforme as cópias configuradas.
+- Adicionada impressão de teste de uma etiqueta, usando a primeira saca selecionada, uma cópia e o formato escolhido no controle de teste. O teste não altera as cópias configuradas nem a seleção.
+- Mantidos os identificadores dos botões de impressão para compatibilidade com os testes e integrações existentes.
+- Cache estático atualizado de v72 para v73.
+- Validação: 129 testes unitários aprovados; E2E QR Sacas principal, importação, impressão PDF, cadastro em lote, gerenciamento e central aprovados; git diff --check aprovado.
+- Não foi feita validação física em impressora. O teste de impressão atual gera uma etiqueta real; a folha de alinhamento A4 adesiva com 10 posições deve ser validada separadamente caso continue sendo necessária.

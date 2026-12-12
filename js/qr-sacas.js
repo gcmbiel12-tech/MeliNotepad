@@ -194,15 +194,33 @@
     });
     return total;
   }
+  function atualizarIndicadores() {
+    var totalRotas = dados.rotas.length;
+    var totalSacas = dados.rotas.reduce(function (total, rota) { return total + rota.sacas.length; }, 0);
+    var rotasEl = document.getElementById('qr-sacas-total-rotas');
+    var sacasEl = document.getElementById('qr-sacas-total-sacas');
+    var selecionadasEl = document.getElementById('qr-sacas-total-selecionadas');
+    if (rotasEl) rotasEl.textContent = String(totalRotas);
+    if (sacasEl) sacasEl.textContent = String(totalSacas);
+    if (selecionadasEl) selecionadasEl.textContent = String(totalSelecionadas());
+  }
+
   function atualizarResumoSelecao() {
     var total = totalSelecionadas();
     var resumo = document.getElementById('qr-sacas-selecao-resumo');
     var botaoImprimir = document.getElementById('qr-sacas-imprimir');
     var botaoImprimirZebra = document.getElementById('qr-sacas-imprimir-zebra');
+    var botaoImprimirAdesiva = document.getElementById('qr-sacas-imprimir-adesiva');
+    var botaoImprimirTeste = document.getElementById('qr-sacas-imprimir-teste');
+    var resumoCentral = document.getElementById('qr-sacas-central-resumo');
     var botaoLimpar = document.getElementById('qr-sacas-deselecionar-tudo');
     if (resumo) resumo.textContent = total + (total === 1 ? ' saca selecionada' : ' sacas selecionadas');
+    if (resumoCentral) resumoCentral.textContent = total + (total === 1 ? ' saca selecionada' : ' sacas selecionadas');
+    atualizarIndicadores();
     if (botaoImprimir) botaoImprimir.disabled = total === 0;
     if (botaoImprimirZebra) botaoImprimirZebra.disabled = total === 0;
+    if (botaoImprimirAdesiva) botaoImprimirAdesiva.disabled = total === 0;
+    if (botaoImprimirTeste) botaoImprimirTeste.disabled = total === 0;
     if (botaoLimpar) botaoLimpar.disabled = total === 0;
   }
   function selecionarTodasSacas() {
@@ -284,6 +302,18 @@
     app.appendChild(importacao);
 
     var painel = criar('section', 'cartao qr-sacas__painel-rotas');
+    var indicadores = criar('div', 'qr-sacas__indicadores');
+    [
+      { id: 'qr-sacas-total-rotas', rotulo: 'Rotas', valor: dados.rotas.length },
+      { id: 'qr-sacas-total-sacas', rotulo: 'Sacas cadastradas', valor: dados.rotas.reduce(function (total, rota) { return total + rota.sacas.length; }, 0) },
+      { id: 'qr-sacas-total-selecionadas', rotulo: 'Selecionadas', valor: totalSelecionadas() }
+    ].forEach(function (item) {
+      var indicador = criar('div', 'qr-sacas__indicador');
+      indicador.appendChild(criar('span', 'qr-sacas__indicador-valor', String(item.valor))).id = item.id;
+      indicador.appendChild(criar('span', 'qr-sacas__indicador-rotulo', item.rotulo));
+      indicadores.appendChild(indicador);
+    });
+    painel.appendChild(indicadores);
     var filtros = criar('div', 'qr-sacas__filtros');
     var busca = criar('input', 'qr-sacas__busca');
     busca.type = 'search'; busca.placeholder = 'Buscar rota ou número da saca...';
@@ -313,8 +343,8 @@
       valorCopiasGlobal.value = String(quantidadeCopias);
       atualizarControlesCopiasRotas();
     });
+    controleCopiasGlobal.appendChild(criar('span', '', 'C\u00f3pias por saca'));
     controleCopiasGlobal.appendChild(valorCopiasGlobal);
-    acoesRotas.appendChild(controleCopiasGlobal);
     acoesRotas.appendChild(botao('+ Rota', 'botao--primario', function () {
       var nome = global.prompt('Nome da nova rota:');
       if (nome === null) return;
@@ -323,44 +353,183 @@
       if (dados.rotas.some(function (r) { return r.nome.toLocaleLowerCase() === nome.toLocaleLowerCase(); })) { UI.avisar('Já existe uma rota com esse nome.', 'erro'); return; }
       if (salvar(function (estado) { estado.rotas.push({ id: id('rota'), nome: nome, sacas: [] }); })) manterRolagem(renderizar);
     }));
-    acoesRotas.appendChild(botao('+ Sacas', 'botao--secundario', function () {
-      var rotaNome = global.prompt('Informe o nome exato da rota: ' + dados.rotas.map(function (r) { return r.nome; }).join(', '));
-      if (rotaNome === null) return;
-      var rota = dados.rotas.find(function (r) { return r.nome.toLocaleLowerCase() === rotaNome.trim().toLocaleLowerCase(); });
-      if (!rota) { UI.avisar('Rota não encontrada.', 'erro'); return; }
-      var texto = global.prompt('Informe os números ou intervalos. Ex.: 10-15, 20, 25');
-      if (texto === null) return;
-      var parsed = Regras.parsearSelecao(texto);
-      if (!parsed.valido) { UI.avisar(parsed.erro, 'erro'); return; }
-      var existentes = dados.rotas.reduce(function (acc, r) { return acc.concat(r.sacas.map(function (s) { return String(Number(s.numero)); })); }, []);
-      var repetidos = parsed.numeros.filter(function (n) { return existentes.indexOf(String(n)) >= 0; });
-      if (repetidos.length) { UI.avisar('Sacas já cadastradas: ' + repetidos.join(', '), 'erro'); return; }
-      if (salvar(function (estado) {
-        var destino = estado.rotas.find(function (r) { return r.id === rota.id; });
-        parsed.numeros.forEach(function (n) { destino.sacas.push({ id: id('saca'), numero: String(n), payload: null }); });
-        destino.sacas.sort(function (a, b) { return Number(a.numero) - Number(b.numero); });
-      })) { expandidas[rota.id] = true; manterRolagem(renderizar); }
+    var painelCadastroLote = criar('section', 'qr-sacas__cadastro-lote');
+    painelCadastroLote.hidden = true;
+    painelCadastroLote.setAttribute('aria-label', 'Adicionar sacas em lote');
+    painelCadastroLote.appendChild(criar('h3', '', 'Adicionar sacas em lote'));
+    painelCadastroLote.appendChild(criar('p', 'texto-apoio', 'Informe uma rota por linha. Use intervalos e n\u00fameros separados por v\u00edrgula. Ex.: K1 10-15\nK2 16-19,20,25-30'));
+    var entradaCadastroLote = criar('textarea', 'qr-sacas__cadastro-lote-entrada');
+    entradaCadastroLote.id = 'qr-sacas-lote-texto';
+    entradaCadastroLote.rows = 5;
+    entradaCadastroLote.placeholder = 'K1 10-15\nK2 16-19,20,25-30';
+    entradaCadastroLote.setAttribute('aria-label', 'Rotas e n\u00fameros das sacas para cadastro em lote');
+    painelCadastroLote.appendChild(entradaCadastroLote);
+    var previaCadastroLote = criar('div', 'qr-sacas__cadastro-lote-previa');
+    previaCadastroLote.id = 'qr-sacas-lote-previa';
+    previaCadastroLote.setAttribute('aria-live', 'polite');
+    painelCadastroLote.appendChild(previaCadastroLote);
+    var acoesCadastroLote = criar('div', 'qr-sacas__acoes');
+    var confirmarCadastroLote = botao('Confirmar cadastro', 'botao--primario', confirmarLote);
+    confirmarCadastroLote.id = 'qr-sacas-lote-confirmar';
+    confirmarCadastroLote.disabled = true;
+    acoesCadastroLote.appendChild(confirmarCadastroLote);
+    acoesCadastroLote.appendChild(botao('Cancelar', 'botao--secundario', function () {
+      painelCadastroLote.hidden = true;
+      entradaCadastroLote.value = '';
+      atualizarPreviaCadastroLote();
     }));
+    painelCadastroLote.appendChild(acoesCadastroLote);
+    acoesRotas.appendChild(botao('+ Adicionar sacas em lote', 'botao--secundario', function () {
+      painelCadastroLote.hidden = !painelCadastroLote.hidden;
+      if (!painelCadastroLote.hidden) entradaCadastroLote.focus();
+    }));
+    entradaCadastroLote.addEventListener('input', atualizarPreviaCadastroLote);
+
+    function analisarCadastroLote() {
+      var resultado = Regras.parsearCadastroLote(entradaCadastroLote.value);
+      if (!resultado.valido) return resultado;
+      var numerosExistentes = Object.create(null);
+      dados.rotas.forEach(function (rota) {
+        rota.sacas.forEach(function (saca) { numerosExistentes[String(Number(saca.numero))] = rota.nome; });
+      });
+      var rotasResolvidas = [];
+      var faltantes = [];
+      var repetidos = [];
+      resultado.entradas.forEach(function (entrada) {
+        var rota = dados.rotas.find(function (item) { return item.nome.toLocaleLowerCase() === entrada.rota.toLocaleLowerCase(); });
+        if (!rota) { faltantes.push(entrada.rota); return; }
+        entrada.numeros.forEach(function (numero) {
+          if (numerosExistentes[String(numero)] !== undefined) repetidos.push(numero + ' (rota ' + numerosExistentes[String(numero)] + ')');
+        });
+        rotasResolvidas.push({ id: rota.id, nome: rota.nome, numeros: entrada.numeros });
+      });
+      if (faltantes.length) return { valido: false, erro: 'Crie ou importe estas rotas antes de adicionar sacas: ' + faltantes.join(', ') + '.' };
+      if (repetidos.length) return { valido: false, erro: 'Estas numera\u00e7\u00f5es j\u00e1 est\u00e3o cadastradas: ' + repetidos.join(', ') + '.' };
+      return { valido: true, entradas: rotasResolvidas, total: resultado.total };
+    }
+
+    function atualizarPreviaCadastroLote() {
+      while (previaCadastroLote.firstChild) previaCadastroLote.removeChild(previaCadastroLote.firstChild);
+      var analise = analisarCadastroLote();
+      confirmarCadastroLote.disabled = !analise.valido;
+      if (!analise.valido) {
+        previaCadastroLote.appendChild(criar('p', 'qr-sacas__cadastro-lote-erro', analise.erro));
+        return;
+      }
+      previaCadastroLote.appendChild(criar('strong', '', analise.entradas.length + (analise.entradas.length === 1 ? ' rota - ' : ' rotas - ') + analise.total + (analise.total === 1 ? ' saca' : ' sacas')));
+      analise.entradas.forEach(function (entrada) {
+        var amostra = entrada.numeros.slice(0, 30).join(', ');
+        if (entrada.numeros.length > 30) amostra += ', ...';
+        previaCadastroLote.appendChild(criar('p', '', entrada.nome + ': ' + entrada.numeros.length + ' sacas (' + amostra + ')'));
+      });
+    }
+
+    function confirmarLote() {
+      var analise = analisarCadastroLote();
+      if (!analise.valido) { atualizarPreviaCadastroLote(); return; }
+      var gravou = salvar(function (estado) {
+        analise.entradas.forEach(function (entrada) {
+          var destino = estado.rotas.find(function (rota) { return rota.id === entrada.id; });
+          if (!destino) throw new Error('A rota ' + entrada.nome + ' n\u00e3o existe mais. Atualize a tela e tente novamente.');
+          entrada.numeros.forEach(function (numero) {
+            var numeroTexto = String(numero);
+            var duplicado = estado.rotas.some(function (rota) { return rota.sacas.some(function (saca) { return String(Number(saca.numero)) === numeroTexto; }); });
+            if (duplicado) throw new Error('A saca ' + numeroTexto + ' j\u00e1 foi cadastrada. Nenhuma altera\u00e7\u00e3o foi aplicada.');
+            var payloadCatalogo = catalogoPayloads && catalogoPayloads[numeroTexto];
+            destino.sacas.push({
+              id: id('saca'),
+              numero: numeroTexto,
+              payload: payloadCatalogo ? { container_id: payloadCatalogo.container_id, facility_id: payloadCatalogo.facility_id, assignment: payloadCatalogo.assignment } : null
+            });
+          });
+          destino.sacas.sort(function (a, b) { return Number(a.numero) - Number(b.numero); });
+        });
+      });
+      if (!gravou) return;
+      analise.entradas.forEach(function (entrada) { expandidas[entrada.id] = true; });
+      painelCadastroLote.hidden = true;
+      entradaCadastroLote.value = '';
+      manterRolagem(renderizar);
+      UI.avisar(analise.total + (analise.total === 1 ? ' saca adicionada.' : ' sacas adicionadas.'), 'sucesso');
+    }
+
     acoesRotas.appendChild(botao('Selecionar Tudo', 'botao--secundario', selecionarTodasSacas));
     var deselecionar = botao('Deselecionar Tudo', 'botao--secundario', deselecionarTodasSacas);
     deselecionar.id = 'qr-sacas-deselecionar-tudo';
     deselecionar.disabled = totalSelecionadas() === 0;
     acoesRotas.appendChild(deselecionar);
-    var imprimir = botao('Imprimir', 'botao--primario', imprimirSelecionadas);
-    imprimir.id = 'qr-sacas-imprimir';
-    imprimir.disabled = totalSelecionadas() === 0;
-    acoesRotas.appendChild(imprimir);
+    var centralImpressao = criar('section', 'qr-sacas__central-impressao');
+    centralImpressao.id = 'qr-sacas-central-impressao';
+    centralImpressao.appendChild(criar('h3', '', 'Central de impress\u00e3o'));
+    centralImpressao.appendChild(criar('p', 'texto-apoio', 'Confira a sele\u00e7\u00e3o, ajuste as c\u00f3pias e escolha o formato antes de imprimir.'));
+    centralImpressao.appendChild(controleCopiasGlobal);
+    var resumoCentral = criar('p', 'qr-sacas__central-resumo', totalSelecionadas() + ' sacas selecionadas');
+    resumoCentral.id = 'qr-sacas-central-resumo';
+    centralImpressao.appendChild(resumoCentral);
+    var formatoTeste = criar('select', 'qr-sacas__formato-teste');
+    formatoTeste.id = 'qr-sacas-formato-teste';
+    [{ valor: 'a4', texto: 'A4 tradicional' }, { valor: 'a4-adesiva', texto: 'A4 adesiva' }, { valor: 'zebra', texto: 'Zebra' }].forEach(function (opcao) {
+      var item = criar('option', '', opcao.texto); item.value = opcao.valor; formatoTeste.appendChild(item);
+    });
+    formatoTeste.setAttribute('aria-label', 'Formato para impress\u00e3o de teste');
+    var linhaTeste = criar('div', 'qr-sacas__linha-teste');
+    linhaTeste.appendChild(criar('label', '', 'Formato do teste'));
+    linhaTeste.appendChild(formatoTeste);
+    centralImpressao.appendChild(linhaTeste);
+    var previaCentral = criar('div', 'qr-sacas__central-previa');
+    previaCentral.id = 'qr-sacas-central-previa';
+    previaCentral.setAttribute('aria-live', 'polite');
+    previaCentral.appendChild(criar('p', 'texto-apoio', 'Use \u201cPr\u00e9-visualizar\u201d para conferir as rotas, sacas e quantidade de etiquetas.'));
+    centralImpressao.appendChild(previaCentral);
+    var acoesImpressao = criar('div', 'qr-sacas__acoes-impressao');
+    var botaoPrevia = botao('Pr\u00e9-visualizar', 'botao--secundario', function () {
+      while (previaCentral.firstChild) previaCentral.removeChild(previaCentral.firstChild);
+      var grupos = Object.create(null);
+      var totalEtiquetas = 0;
+      dados.rotas.forEach(function (rota) {
+        rota.sacas.forEach(function (saca) {
+          if (!selecionadas[chaveSaca(rota.id, saca.id)]) return;
+          var copias = Object.prototype.hasOwnProperty.call(copiasPorRota, rota.id) ? copiasPorRota[rota.id] : quantidadeCopias;
+          if (!grupos[rota.nome]) grupos[rota.nome] = { quantidade: 0, numeros: [] };
+          grupos[rota.nome].quantidade++;
+          grupos[rota.nome].numeros.push(saca.numero);
+          totalEtiquetas += copias;
+        });
+      });
+      if (!totalSelecionadas()) { previaCentral.appendChild(criar('p', 'texto-apoio', 'Selecione ao menos uma saca para visualizar a impress?o.')); return; }
+      previaCentral.appendChild(criar('strong', '', totalSelecionadas() + (totalSelecionadas() === 1 ? ' saca / ' : ' sacas / ') + totalEtiquetas + (totalEtiquetas === 1 ? ' etiqueta' : ' etiquetas')));
+      Object.keys(grupos).sort().forEach(function (nome) {
+        previaCentral.appendChild(criar('p', '', nome + ': ' + grupos[nome].quantidade + (grupos[nome].quantidade === 1 ? ' saca (' : ' sacas (') + grupos[nome].numeros.join(', ') + ')'));
+      });
+    });
+    botaoPrevia.id = 'qr-sacas-imprimir-previa';
+    acoesImpressao.appendChild(botaoPrevia);
+    var imprimir = botao('Imprimir', 'botao--primario', function () { imprimirSelecionadas('a4'); });
+    imprimir.id = 'qr-sacas-imprimir'; imprimir.disabled = totalSelecionadas() === 0; acoesImpressao.appendChild(imprimir);
     var imprimirZebra = botao('Imprimir Zebra', 'botao--secundario', function () { imprimirSelecionadas('zebra'); });
-    imprimirZebra.id = 'qr-sacas-imprimir-zebra';
-    imprimirZebra.disabled = totalSelecionadas() === 0;
-    acoesRotas.appendChild(imprimirZebra);
+    imprimirZebra.id = 'qr-sacas-imprimir-zebra'; imprimirZebra.disabled = totalSelecionadas() === 0; acoesImpressao.appendChild(imprimirZebra);
+    var imprimirAdesiva = botao('Imprimir A4 adesiva', 'botao--secundario', function () { imprimirSelecionadas('a4-adesiva'); });
+    imprimirAdesiva.id = 'qr-sacas-imprimir-adesiva'; imprimirAdesiva.disabled = totalSelecionadas() === 0; acoesImpressao.appendChild(imprimirAdesiva);
+    var imprimirTeste = botao('Imprimir teste de alinhamento', 'botao--secundario', function () {
+      var primeiro = null;
+      dados.rotas.some(function (rota) { return rota.sacas.some(function (saca) {
+        if (!selecionadas[chaveSaca(rota.id, saca.id)]) return false;
+        primeiro = { rota: rota.nome, saca: saca, copias: 1 }; return true;
+      }); });
+      if (!primeiro) { UI.avisar('Selecione uma saca para imprimir o teste.', 'erro'); return; }
+      imprimirItens([primeiro], formatoTeste.value, formatoTeste.value === 'a4-adesiva');
+    });
+    imprimirTeste.id = 'qr-sacas-imprimir-teste'; imprimirTeste.disabled = totalSelecionadas() === 0; acoesImpressao.appendChild(imprimirTeste);
+    centralImpressao.appendChild(acoesImpressao);
     painel.appendChild(acoesRotas);
+    painel.appendChild(painelCadastroLote);
     var resumoSelecao = criar('p', 'qr-sacas__selecao-resumo', totalSelecionadas() + (totalSelecionadas() === 1 ? ' saca selecionada' : ' sacas selecionadas'));
     resumoSelecao.id = 'qr-sacas-selecao-resumo';
     resumoSelecao.setAttribute('aria-live', 'polite');
     painel.appendChild(resumoSelecao);
     var listaRotas = criar('div', 'nex-lista-rotas qr-sacas__lista-rotas');
     painel.appendChild(listaRotas);
+    painel.appendChild(centralImpressao);
     app.appendChild(painel);
     atualizarListaRotasQR(listaRotas);
   }
@@ -403,6 +572,7 @@
     var termo = filtroBuscaQR.trim().toLocaleLowerCase('pt-BR');
     var rotas = dados.rotas.slice().sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true, sensitivity: 'base' }); });
     if (!rotas.length) { lista.appendChild(criar('p', 'texto-apoio', 'As rotas importadas ou cadastradas manualmente aparecerão aqui.')); return; }
+    var quantidadeExibida = 0;
     rotas.forEach(function (rota) {
       var todas = rota.sacas.slice().sort(function (a, b) { return Number(a.numero) - Number(b.numero); });
       var rotaCombina = !!termo && rota.nome.toLocaleLowerCase('pt-BR').includes(termo);
@@ -413,6 +583,7 @@
       if (termo && rotaCombina) sacas = todas;
       if (termo && !sacas.length) return;
       var abertas = !!expandidas[rota.id] || !!termo;
+      quantidadeExibida++;
       var card = criar('article', 'cartao nex-rota-card nex-rota-card--qr qr-sacas__rota-card' + (abertas ? ' is-aberta' : ''));
       var toggle = botao('', 'nex-rota-toggle qr-sacas__rota-toggle', function () {
         manterRolagem(function () { expandidas[rota.id] = !expandidas[rota.id]; renderizar(); });
@@ -479,12 +650,17 @@
         trocarNumero.title = 'Alterar numera\u00e7\u00e3o';
         cartaoSaca.appendChild(numero);
         cartaoSaca.appendChild(trocarNumero);
+        var removerSaca = botao('\u00d7', 'qr-sacas__remover-saca', function () { removerSacaIndividual(rota.id, saca.id); });
+        removerSaca.setAttribute('aria-label', 'Remover saca ' + saca.numero + ' da rota ' + rota.nome);
+        removerSaca.title = 'Remover esta saca';
+        cartaoSaca.appendChild(removerSaca);
         listaSacas.appendChild(cartaoSaca);
       });
       conteudo.appendChild(listaSacas);
       card.appendChild(conteudo);
       lista.appendChild(card);
     });
+    if (termo && quantidadeExibida === 0) lista.appendChild(criar('p', 'texto-apoio', 'Nenhuma rota ou saca encontrada para essa pesquisa.'));
     atualizarResumoSelecao();
   }
 
@@ -557,6 +733,21 @@
     expandidas[rotaId] = true;
     manterRolagem(renderizar);
     UI.avisar('Numeração atualizada. As sacas seguintes e os assignments já associados foram ajustados.', 'sucesso');
+  }
+
+  function removerSacaIndividual(rotaId, sacaId) {
+    var rota = rotaPorId(rotaId);
+    var saca = rota && rota.sacas.find(function (item) { return item.id === sacaId; });
+    if (!saca || !global.confirm('Remover a saca ' + saca.numero + ' da rota ' + rota.nome + '?')) return;
+    if (salvar(function (estado) {
+      var destino = estado.rotas.find(function (item) { return item.id === rotaId; });
+      if (!destino) throw new Error('A rota n?o foi encontrada.');
+      destino.sacas = destino.sacas.filter(function (item) { return item.id !== sacaId; });
+    })) {
+      delete selecionadas[chaveSaca(rotaId, sacaId)];
+      manterRolagem(renderizar);
+      UI.avisar('Saca removida da rota.', 'sucesso');
+    }
   }
 
   function adicionarSacaManual(rotaId) {
@@ -817,8 +1008,9 @@
     UI.avisar('Backup QR Sacas preparado. Salve o arquivo em dados/qr-sacas/ para manter uma cópia no projeto.', 'sucesso');
   }
 
-  function imprimirItens(itens, formato) {
-    formato = formato === 'zebra' ? 'zebra' : 'a4';
+  function imprimirItens(itens, formato, testeAlinhamento) {
+    formato = formato === 'zebra' ? 'zebra' : (formato === 'a4-adesiva' ? 'a4-adesiva' : 'a4');
+    testeAlinhamento = testeAlinhamento === true && formato === 'a4-adesiva';
     if (Date.now() - ultimaSolicitacaoImpressao < 1500) {
       UI.avisar('Wait briefly before starting another print.', 'erro');
       return;
@@ -826,8 +1018,8 @@
     if (!itens || !itens.length) { UI.avisar('Nenhuma saca selecionada para impressǜo.', 'erro'); return; }
     var semPayload = [];
     var assignments = Object.create(null);
-    var totalEtiquetas = 0;
-    itens.forEach(function (item) {
+    var totalEtiquetas = testeAlinhamento ? 10 : 0;
+    if (!testeAlinhamento) itens.forEach(function (item) {
       var leitura = Regras.interpretarPayload(item.saca && item.saca.payload);
       var numero = String(item.saca && item.saca.numero);
       var copias = item.copias === undefined || item.copias === null ? 6 : Number(item.copias);
@@ -858,15 +1050,21 @@
     }
     if (totalEtiquetas > 300 && !global.confirm('Este trabalho gerarǭ ' + totalEtiquetas +
         ' etiquetas. A preparaǟǜo pode levar algum tempo. Deseja continuar?')) return;
-    if (typeof global.qrcode !== 'function') { UI.avisar('O gerador de QR Code nǜo foi carregado.', 'erro'); return; }
+    if (!testeAlinhamento && typeof global.qrcode !== 'function') { UI.avisar('O gerador de QR Code n\u00e3o foi carregado.', 'erro'); return; }
     var janela = global.open('', '_blank');
     if (!janela) {
       UI.avisar('O navegador bloqueou a janela de impressǜo. Permita pop-ups para este site.', 'erro');
       return;
     }
     var conteudo = '';
+    var etiquetasAdesivas = [];
     try {
-      itens.forEach(function (item) {
+      if (testeAlinhamento) {
+        for (var posicaoTeste = 0; posicaoTeste < 10; posicaoTeste++) {
+          etiquetasAdesivas.push('<article class="etiqueta etiqueta--adesiva"><strong class="rota">' + escapar(itens[0].rota) + '</strong>' +
+            '<div class="qr-placeholder" aria-label="\u00c1rea reservada para QR Code"></div><strong class="numero">SACA ' + escapar(itens[0].saca.numero) + '</strong></article>');
+        }
+      } else itens.forEach(function (item) {
         var copiasItem = item.copias === undefined || item.copias === null ? 6 : Number(item.copias);
         for (var copia = 0; copia < copiasItem; copia++) {
           var qr = global.qrcode(0, 'M');
@@ -876,6 +1074,9 @@
             conteudo += '<article class="etiqueta"><section class="face face-info"><strong class="rota">' + escapar(item.rota) + '</strong>' +
               '<strong class="numero">SACA ' + escapar(item.saca.numero) + '</strong></section>' +
               '<section class="face face-qr"><span class="marcador-dobra">DOBRA</span>' + qr.createSvgTag(5, 2) + '</section></article>';
+          } else if (formato === 'a4-adesiva') {
+            etiquetasAdesivas.push('<article class="etiqueta etiqueta--adesiva"><strong class="rota">' + escapar(item.rota) + '</strong>' +
+              qr.createSvgTag(5, 2) + '<strong class="numero">SACA ' + escapar(item.saca.numero) + '</strong></article>');
           } else {
             conteudo += '<article class="etiqueta"><strong class="rota">' + escapar(item.rota) + '</strong>' +
               qr.createSvgTag(5, 2) +
@@ -889,11 +1090,18 @@
         (erroGeracao && erroGeracao.message ? erroGeracao.message : ''), 'erro');
       return;
     }
+    if (formato === 'a4-adesiva') {
+      for (var inicioFolha = 0; inicioFolha < etiquetasAdesivas.length; inicioFolha += 10) {
+        conteudo += '<main class="folha folha--adesiva">' + etiquetasAdesivas.slice(inicioFolha, inicioFolha + 10).join('') + '</main>';
+      }
+    } else {
+      conteudo = '<main class="folha">' + conteudo + '</main>';
+    }
     var estilo = formato === 'zebra' ?
-      '@page{size:100mm 150mm;margin:0}*{box-sizing:border-box}html,body{width:100mm;margin:0;padding:0;font:14px Arial,sans-serif;color:#172033;background:#fff}.folha{width:100mm;margin:0;padding:0}.etiqueta{display:grid;grid-template-rows:75mm 75mm;width:100mm;height:150mm;margin:0;padding:0;overflow:hidden;break-after:page;break-inside:avoid;background:#fff}.etiqueta:last-child{break-after:auto}.face{width:100mm;height:75mm;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}.face-info{flex-direction:column;gap:13mm;padding:7mm}.rota{display:flex;align-items:center;justify-content:center;min-width:28mm;min-height:14mm;padding:2mm 6mm;border:0.6mm solid #172033;border-radius:2mm;color:#172033;font-size:22pt;font-weight:800;line-height:1;letter-spacing:.08em}.numero{display:block;margin:0;color:#172033;font-size:27pt;font-weight:800;line-height:1;letter-spacing:.035em}.face-qr{border-top:0.6mm dotted #303846;padding:0}.face-qr svg{display:block;width:64mm;height:64mm;max-width:64mm;max-height:64mm;flex:0 0 auto}.marcador-dobra{position:absolute;top:0;left:50%;transform:translate(-50%,-50%);padding:0 2.5mm;background:#fff;color:#172033;font-size:7pt;font-weight:800;letter-spacing:.1em;line-height:1.2}@media screen{body{padding:8mm;background:#e9edf2}.etiqueta{margin:0 auto 8mm;box-shadow:0 2px 10px rgba(20,32,50,.12)}}' :
-      '@page{size:A4;margin:2mm}*{box-sizing:border-box}body{font:14px Arial,sans-serif;color:#172033;margin:0;background:#fff}.folha{display:grid;grid-template-columns:repeat(2,100mm);grid-auto-rows:144mm;gap:4mm;align-content:start;justify-content:center}.etiqueta{display:flex;width:100mm;height:144mm;max-width:100mm;max-height:144mm;padding:5mm 4mm;border:1px solid #d7dce5;border-radius:3mm;flex-direction:column;align-items:center;justify-content:space-between;break-inside:avoid;background:#fff;overflow:hidden}.rota{display:block;margin:0;color:#172033;font-size:24pt;font-weight:800;line-height:1;letter-spacing:.06em}.etiqueta svg{display:block;width:88mm;height:88mm;max-width:100%;flex:0 0 auto}.numero{display:block;margin:0;color:#172033;font-size:20pt;font-weight:800;line-height:1;letter-spacing:.04em}@media screen{body{padding:8mm;background:#f3f5f8}.folha{width:max-content;margin:0 auto}.etiqueta{box-shadow:0 2px 8px rgba(20,32,50,.08)}}@media print{.folha{gap:4mm}.etiqueta{border:1px solid #cfd5df;border-radius:2mm;break-inside:avoid}}';
+      '@page{size:100mm 150mm;margin:0}*{box-sizing:border-box}html,body{width:100mm;margin:0;padding:0;font:14px Arial,sans-serif;color:#172033;background:#fff}.folha{width:100mm;margin:0;padding:0}.etiqueta{display:grid;grid-template-rows:75mm 75mm;width:100mm;height:150mm;margin:0;padding:0;overflow:hidden;break-after:page;break-inside:avoid;background:#fff}.etiqueta:last-child{break-after:auto}.face{width:100mm;height:75mm;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}.face-info{flex-direction:column;gap:13mm;padding:7mm}.rota{display:flex;align-items:center;justify-content:center;min-width:28mm;min-height:14mm;padding:2mm 6mm;border:0.6mm solid #172033;border-radius:2mm;color:#172033;font-size:22pt;font-weight:800;line-height:1;letter-spacing:.08em}.numero{display:block;margin:0;color:#172033;font-size:27pt;font-weight:800;line-height:1;letter-spacing:.035em}.face-qr{border-top:0.6mm dotted #303846;padding:0}.face-qr svg{display:block;width:64mm;height:64mm;max-width:64mm;max-height:64mm;flex:0 0 auto}.marcador-dobra{position:absolute;top:0;left:50%;transform:translate(-50%,-50%);padding:0 2.5mm;background:#fff;color:#172033;font-size:7pt;font-weight:800;letter-spacing:.1em;line-height:1.2}@media screen{body{padding:8mm;background:#e9edf2}.etiqueta{margin:0 auto 8mm;box-shadow:0 2px 10px rgba(20,32,50,.12)}}' : (formato === 'a4-adesiva' ? '@page{size:A4;margin:0}*{box-sizing:border-box}html,body{width:210mm;min-height:297mm;margin:0;padding:0;background:#fff;font:10pt Arial,sans-serif;color:#172033}.folha--adesiva{display:grid;grid-template-columns:repeat(2,99mm);grid-template-rows:repeat(5,55.8mm);column-gap:2mm;row-gap:0;width:200mm;height:279mm;margin:9mm auto;align-content:start;justify-content:center;break-after:page;break-inside:avoid}.folha--adesiva:last-child{break-after:auto}.etiqueta--adesiva{display:flex;width:99mm;height:55.8mm;min-width:99mm;max-width:99mm;min-height:55.8mm;max-height:55.8mm;margin:0;padding:1.5mm 2mm;border:0;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;background:#fff;break-inside:avoid}.etiqueta--adesiva .rota{display:block;max-width:100%;margin:0;font-size:10pt;font-weight:800;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.etiqueta--adesiva svg{display:block;width:30mm;height:30mm;max-width:30mm;max-height:30mm;flex:0 0 auto}.etiqueta--adesiva .numero{display:block;margin:0;font-size:11pt;font-weight:800;line-height:1.1}@media screen{body{width:auto;min-height:100vh;padding:8mm;background:#e9edf2}.folha--adesiva{margin:8mm auto;background:#fff;box-shadow:0 2px 10px rgba(20,32,50,.12)}}@media print{.folha--adesiva{margin:9mm auto;box-shadow:none}}' : '@page{size:A4;margin:2mm}*{box-sizing:border-box}body{font:14px Arial,sans-serif;color:#172033;margin:0;background:#fff}.folha{display:grid;grid-template-columns:repeat(2,100mm);grid-auto-rows:144mm;gap:4mm;align-content:start;justify-content:center}.etiqueta{display:flex;width:100mm;height:144mm;max-width:100mm;max-height:144mm;padding:5mm 4mm;border:1px solid #d7dce5;border-radius:3mm;flex-direction:column;align-items:center;justify-content:space-between;break-inside:avoid;background:#fff;overflow:hidden}.rota{display:block;margin:0;color:#172033;font-size:24pt;font-weight:800;line-height:1;letter-spacing:.06em}.etiqueta svg{display:block;width:88mm;height:88mm;max-width:100%;flex:0 0 auto}.numero{display:block;margin:0;color:#172033;font-size:20pt;font-weight:800;line-height:1;letter-spacing:.04em}@media screen{body{padding:8mm;background:#f3f5f8}.folha{width:max-content;margin:0 auto}.etiqueta{box-shadow:0 2px 8px rgba(20,32,50,.08)}}@media print{.folha{gap:4mm}.etiqueta{border:1px solid #cfd5df;border-radius:2mm;break-inside:avoid}}');
+    if (testeAlinhamento) estilo += '.qr-placeholder{display:block;width:30mm;height:30mm;flex:0 0 auto;border:0.5mm solid #000;background:#fff}';
     janela.document.open();
-    janela.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QR Sacas - Impressǜo ' + (formato === 'zebra' ? 'Zebra' : 'A4') + '</title><style>' + estilo + '</style></head><body><main class="folha">' + conteudo + '</main><script>window.addEventListener("load",function(){setTimeout(function(){window.print()},350)});</script></body></html>');
+    janela.document.write('<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>' + (testeAlinhamento ? 'Teste de alinhamento A4 adesiva' : 'QR Sacas - Impress\\u00e3o ' + (formato === 'zebra' ? 'Zebra' : (formato === 'a4-adesiva' ? 'A4 adesiva' : 'A4'))) + '</title><style>' + estilo + '</style></head><body>' + conteudo + '<script>window.addEventListener(\"load\",function(){setTimeout(function(){window.print()},350)});</script></body></html>');
     janela.document.close();
     ultimaSolicitacaoImpressao = Date.now();
   }

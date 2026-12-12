@@ -22,6 +22,23 @@ test('valida conteúdo JSON de QR e mantém os campos originais', () => {
   assert.deepEqual(lido.payload, entrada);
 });
 
+test('parses multi-route batch entry', () => {
+  const resultado = regras.parsearCadastroLote('K1 10-15\nK2 16-19,20,25-30');
+  assert.equal(resultado.valido, true);
+  assert.equal(resultado.total, 17);
+  assert.deepEqual(resultado.entradas, [
+    { rota: 'K1', numeros: [10, 11, 12, 13, 14, 15] },
+    { rota: 'K2', numeros: [16, 17, 18, 19, 20, 25, 26, 27, 28, 29, 30] }
+  ]);
+});
+
+test('rejects invalid and repeated batch entries', () => {
+  assert.equal(regras.parsearCadastroLote('K1 10-12\nK2 12,15').valido, false);
+  assert.equal(regras.parsearCadastroLote('K1 10,10').valido, false);
+  assert.equal(regras.parsearCadastroLote('K1').valido, false);
+  assert.equal(regras.parsearCadastroLote('K1 10-5').valido, false);
+});
+
 test('renumera a saca editada e as seguintes, atualizando assignment', () => {
   const sacas = [10, 11, 12].map((n) => ({
     id: String(n), numero: String(n),

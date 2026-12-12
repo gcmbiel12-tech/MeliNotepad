@@ -127,3 +127,38 @@
   #modulo-qr-sacas .qr-sacas__painel-rotas { width: 100%; }
   #modulo-qr-sacas .qr-sacas__lista-rotas { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Cadastro em lote de sacas por rota. */
+#modulo-qr-sacas .qr-sacas__cadastro-lote { display:grid; gap:.7rem; padding:1rem; border:1px solid var(--cor-borda,#d8d5cc); border-radius:.8rem; background:var(--cor-papel,#fff); }
+#modulo-qr-sacas .qr-sacas__cadastro-lote[hidden] { display:none !important; }
+#modulo-qr-sacas .qr-sacas__cadastro-lote h3 { margin:0; }
+#modulo-qr-sacas .qr-sacas__cadastro-lote > .texto-apoio { white-space:pre-line; }
+#modulo-qr-sacas .qr-sacas__cadastro-lote-entrada { display:block; width:100%; min-height:120px; padding:.75rem; border:1px solid var(--cor-borda,#d6d3ca); border-radius:.65rem; background:var(--cor-papel,#fff); color:inherit; font:inherit; line-height:1.5; resize:vertical; box-sizing:border-box; }
+#modulo-qr-sacas .qr-sacas__cadastro-lote-entrada:focus-visible { outline:3px solid rgba(36,120,223,.2); border-color:var(--cor-azul,#2478df); }
+#modulo-qr-sacas .qr-sacas__cadastro-lote-previa { display:grid; gap:.25rem; min-width:0; font-size:.9rem; overflow-wrap:anywhere; }
+#modulo-qr-sacas .qr-sacas__cadastro-lote-previa p { margin:0; }
+#modulo-qr-sacas .qr-sacas__cadastro-lote-erro { color:#922820; }
+
+
+/* Indicadores e gerenciamento individual das sacas. */
+#modulo-qr-sacas .qr-sacas__indicadores { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.6rem; }
+#modulo-qr-sacas .qr-sacas__indicador { display:grid; gap:.15rem; min-width:0; padding:.75rem .85rem; border:1px solid var(--cor-borda,#dedbd3); border-radius:.75rem; background:var(--cor-papel,#fff); }
+#modulo-qr-sacas .qr-sacas__indicador-valor { font-size:1.35rem; line-height:1.2; font-weight:800; font-variant-numeric:tabular-nums; }
+#modulo-qr-sacas .qr-sacas__indicador-rotulo { color:var(--cor-tinta-suave,#666); font-size:.78rem; }
+#modulo-qr-sacas .qr-sacas__remover-saca { position:absolute; top:auto; bottom:-7px; right:-7px; z-index:2; display:grid; place-items:center; width:24px; height:24px; min-width:24px; min-height:24px; padding:0; border:2px solid #fff; border-radius:50%; background:#a93226; color:#fff; font-size:1rem; font-weight:800; line-height:1; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,.18); }
+#modulo-qr-sacas .qr-sacas__remover-saca:hover { background:#84251d; }
+#modulo-qr-sacas .qr-sacas__remover-saca:focus-visible { outline:3px solid rgba(169,50,38,.25); outline-offset:2px; }
+@media(max-width:600px) { #modulo-qr-sacas .qr-sacas__indicadores { gap:.35rem; } #modulo-qr-sacas .qr-sacas__indicador { padding:.6rem .5rem; } #modulo-qr-sacas .qr-sacas__indicador-valor { font-size:1.15rem; } #modulo-qr-sacas .qr-sacas__indicador-rotulo { font-size:.7rem; } }
+
+
+/* Central de impressao: selecao, previa e formatos em um unico painel. */
+#modulo-qr-sacas .qr-sacas__central-impressao { display:grid; gap:.7rem; min-width:0; margin-top:.35rem; padding:1rem; border:1px solid var(--cor-borda,#d8d5cc); border-radius:.85rem; background:var(--cor-papel,#fff); }
+#modulo-qr-sacas .qr-sacas__central-impressao h3, #modulo-qr-sacas .qr-sacas__central-impressao p { margin:0; }
+#modulo-qr-sacas .qr-sacas__central-resumo { font-weight:800; font-variant-numeric:tabular-nums; }
+#modulo-qr-sacas .qr-sacas__linha-teste { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; }
+#modulo-qr-sacas .qr-sacas__formato-teste { min-height:40px; max-width:100%; padding:.4rem .6rem; border:1px solid var(--cor-borda,#d5d2ca); border-radius:.55rem; background:var(--cor-papel,#fff); color:inherit; font:inherit; }
+#modulo-qr-sacas .qr-sacas__central-previa { display:grid; gap:.3rem; padding:.7rem; border-radius:.6rem; background:var(--superficie,#f6f5f1); overflow-wrap:anywhere; }
+#modulo-qr-sacas .qr-sacas__acoes-impressao { display:flex; flex-wrap:wrap; gap:.55rem; }
+#modulo-qr-sacas .qr-sacas__acoes-impressao .botao:disabled { opacity:.48; cursor:not-allowed; }
+@media(max-width:600px) { #modulo-qr-sacas .qr-sacas__acoes-impressao { display:grid; grid-template-columns:minmax(0,1fr); } #modulo-qr-sacas .qr-sacas__acoes-impressao .botao { width:100%; } #modulo-qr-sacas .qr-sacas__linha-teste { align-items:stretch; flex-direction:column; } }
