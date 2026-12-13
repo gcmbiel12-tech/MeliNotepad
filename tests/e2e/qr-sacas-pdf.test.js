@@ -107,6 +107,60 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8743') + '/index.html';
     assert.match(leituraPDF.texto, /R1/);
     assert.match(leituraPDF.texto, /R2/);
 
+    // A4 adesiva: QR à esquerda, identificação à direita e divisória central para dobra.
+    await page.waitForTimeout(1600);
+    await page.evaluate(() => { window.__qrPrintHtml = ''; });
+    await page.locator('#qr-sacas-imprimir-adesiva').click();
+    await page.waitForFunction(() => window.__qrPrintHtml.includes('adesiva__divisoria') && window.__qrPrintHtml.includes('SACA 22'));
+    const htmlAdesiva = await page.evaluate(() => window.__qrPrintHtml);
+    assert.equal((htmlAdesiva.match(/class="etiqueta etiqueta--adesiva"/g) || []).length, 12,
+      'cada cópia selecionada deve gerar uma etiqueta adesiva');
+    assert.equal((htmlAdesiva.match(/class="folha folha--adesiva"/g) || []).length, 2,
+      'doze etiquetas adesivas devem ser distribuídas em duas folhas');
+    assert.match(htmlAdesiva, /grid-template-columns:repeat\(2,99mm\)/);
+    assert.match(htmlAdesiva, /grid-template-rows:repeat\(5,55\.8mm\)/);
+    assert.match(htmlAdesiva, /width:40mm;height:40mm/);
+    assert.match(htmlAdesiva, /border-left:\.35mm dashed #606060/);
+    assert.match(htmlAdesiva, /adesiva__qr[\s\S]*?adesiva__divisoria[\s\S]*?adesiva__info/);
+    assert.match(htmlAdesiva, /<strong class="rota">R1<\/strong>[\s\S]*?<strong class="numero">SACA 21<\/strong>/);
+    assert.match(htmlAdesiva, /<strong class="rota">R2<\/strong>[\s\S]*?<strong class="numero">SACA 22<\/strong>/);
+
+    const adesivaPage = await context.newPage();
+    await adesivaPage.goto(BASE);
+    await adesivaPage.setContent(htmlAdesiva, { waitUntil: 'load' });
+    await adesivaPage.locator('.etiqueta--adesiva svg').first().waitFor({ state: 'visible' });
+    const pdfAdesiva = await adesivaPage.pdf({ format: 'A4', printBackground: true });
+    assert.ok(pdfAdesiva.length > 3000, 'o PDF A4 adesivo deve conter conteúdo');
+    const leituraAdesiva = await adesivaPage.evaluate(async bytes => {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'js/vendor/pdf.worker.min.js';
+      const documento = await pdfjsLib.getDocument({ data: new Uint8Array(bytes) }).promise;
+      const textos = [];
+      for (let numero = 1; numero <= documento.numPages; numero++) {
+        const pagina = await documento.getPage(numero);
+        const texto = await pagina.getTextContent();
+        textos.push(texto.items.map(item => item.str).join(' '));
+      }
+      const resultado = { paginas: documento.numPages, textos, texto: textos.join(' ') };
+      await documento.destroy();
+      return resultado;
+    }, Array.from(pdfAdesiva));
+    assert.equal(leituraAdesiva.paginas, 2, 'doze etiquetas adesivas devem ocupar duas folhas A4');
+    assert.equal((leituraAdesiva.texto.match(/SACA 21/g) || []).length, 6);
+    assert.equal((leituraAdesiva.texto.match(/SACA 22/g) || []).length, 6);
+    await adesivaPage.close();
+
+    // O teste de alinhamento usa o mesmo desenho e as mesmas dimensões da etiqueta adesiva.
+    await page.waitForTimeout(1600);
+    await page.locator('#qr-sacas-formato-teste').selectOption('a4-adesiva');
+    await page.evaluate(() => { window.__qrPrintHtml = ''; });
+    await page.locator('#qr-sacas-imprimir-teste').click();
+    await page.waitForFunction(() => window.__qrPrintHtml.includes('qr-placeholder'));
+    const htmlTesteAdesivo = await page.evaluate(() => window.__qrPrintHtml);
+    assert.equal((htmlTesteAdesivo.match(/class="etiqueta etiqueta--adesiva"/g) || []).length, 10,
+      'o teste de alinhamento deve manter dez etiquetas');
+    assert.match(htmlTesteAdesivo, /adesiva__qr[\s\S]*?qr-placeholder[\s\S]*?adesiva__divisoria[\s\S]*?adesiva__info/);
+    assert.match(htmlTesteAdesivo, /width:40mm;height:40mm/);
+
     await page.evaluate(() => { window.__qrPrintHtml = ''; });
     await page.waitForTimeout(1600);
     await page.locator('#qr-sacas-imprimir-zebra').evaluate(element => element.click());
@@ -210,7 +264,7 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8743') + '/index.html';
     assert.equal(await page.locator('.qr-sacas__saca-card .qr-sacas__selecao:checked').count(), 2,
       'a seleção deve permanecer após falha do gerador');
     assert.deepEqual(errors, []);
-    console.log('PASS QR Sacas PDF: A4 com quatro etiquetas por folha e Zebra 100 x 150 mm com duas faces e dobra central validadas.');
+    console.log('PASS QR Sacas PDF: A4 tradicional, A4 adesiva com QR lateral/divisória central e teste de alinhamento, e Zebra validados.');
   } finally {
     await context.close();
     await browser.close();
