@@ -8,6 +8,7 @@
   var textosOriginais = new WeakMap();
   var atributosOriginais = new WeakMap();
   var reportInstalado = false;
+  var dialogosInstalados = false;
 
   try {
     idioma = localStorage.getItem(CHAVE_IDIOMA) || 'pt';
@@ -528,8 +529,269 @@
     'As sacas seguintes desta rota serão renumeradas em sequência. O campo assignment do QR Code também será atualizado.': 'Las sacas siguientes de esta ruta se renumerarán en secuencia. El campo assignment del código QR también se actualizará.',
     'Retirar rota': 'Retirar ruta',
     'Nenhuma saca nesta rota. Importe um arquivo ou adicione um QR Code.': 'No hay sacas en esta ruta. Importe un archivo o añada un código QR.',
-    'Crie uma rota para começar a organizar seus QR Codes.': 'Cree una ruta para empezar a organizar sus códigos QR.'
+
+    '+ Adicionar Rotas e Sacas': '+ Añadir rutas y sacas',
+    'Adicionar sacas em lote': 'Añadir sacas en lote',
+    'Informe uma rota por linha. Rotas que ainda não existem serão criadas automaticamente. Use intervalos e números separados por vírgula. Ex.: K1 10-15\nK2 16-19,20,25-30': 'Introduzca una ruta por línea. Las rutas que aún no existan se crearán automáticamente. Use intervalos y números separados por comas. Ej.: K1 10-15\nK2 16-19,20,25-30',
+    'Rotas e números das sacas para cadastro em lote': 'Rutas y números de sacas para el registro por lotes',
+    'Confirmar cadastro': 'Confirmar registro',
+    'Cópias por saca': 'Copias por saca',
+    'Quantidade de cópias por saca para todas as rotas': 'Cantidad de copias por saca para todas las rutas',
+    'Quantidade de cópias aplicada a todas as rotas. Padrão: 6.': 'Cantidad de copias aplicada a todas las rutas. Predeterminado: 6.',
+    'Buscar rota ou número da saca...': 'Buscar ruta o número de saca...',
+    'Buscar rota ou número da saca': 'Buscar ruta o número de saca',
+    'Sacas cadastradas': 'Sacas registradas',
+    'Selecionadas': 'Seleccionadas',
+    'Selecionar planilha': 'Seleccionar hoja de cálculo',
+    'Importar planilha': 'Importar hoja de cálculo',
+    'Central de impressão': 'Centro de impresión',
+    'Confira a seleção, ajuste as cópias e escolha o formato antes de imprimir.': 'Revise la selección, ajuste las copias y elija el formato antes de imprimir.',
+    'Formato do teste': 'Formato de prueba',
+    'Formato para impressão de teste': 'Formato para impresión de prueba',
+    'A4 adesiva': 'A4 adhesivo',
+    'Imprimir A4 adesiva': 'Imprimir A4 adhesivo',
+    'Imprimir teste de alinhamento': 'Imprimir prueba de alineación',
+    'Selecione uma saca para imprimir o teste.': 'Seleccione una saca para imprimir la prueba.',
+    'O gerador de QR Code não foi carregado.': 'No se ha cargado el generador de códigos QR.',
+    'O navegador bloqueou a janela de impressão. Permita pop-ups para este site.': 'El navegador bloqueó la ventana de impresión. Permita las ventanas emergentes para este sitio.',
+    'Não foi possível gerar as etiquetas. Nenhum trabalho foi enviado à impressora.': 'No fue posible generar las etiquetas. No se envió ningún trabajo a la impresora.',
+    'Imprimir Zebra': 'Imprimir Zebra',
+    'saca adicionada.': 'saca añadida.',
+    'sacas adicionadas.': 'sacas añadidas.',
+    'Rota retirada.': 'Ruta retirada.',
+
+
+    'Voltar ao NEX': 'Volver a NEX',
+    'NEX - Operação': 'NEX - Operación',
+    'Resumo da conferência': 'Resumen del control',
+    'Resumo de quantidades e auditorias': 'Resumen de cantidades y auditorías',
+    'Selecionar ou arrastar uma planilha para atualizar as quantidades': 'Seleccione o arrastre una hoja de cálculo para actualizar las cantidades',
+    'Selecionar planilha para atualizar': 'Seleccionar hoja de cálculo para actualizar',
+    'Formato não suportado. Selecione um arquivo .xlsx ou .csv.': 'Formato no compatible. Seleccione un archivo .xlsx o .csv.',
+    'O arquivo está vazio ou excede o limite de 20 MB.': 'El archivo está vacío o supera el límite de 20 MB.',
+    'Lendo e validando a planilha.': 'Leyendo y validando la hoja de cálculo.',
+    'Totais estimados da operação não representam cadastros individuais.': 'Los totales estimados de la operación no representan registros individuales.',
+    'Ocorrências da sessão:': 'Incidencias de la sesión:',
+    'Rotas e auditorias': 'Rutas y auditorías',
+    'Resumo de rotas e auditorias individuais de sacas': 'Resumen de rutas y auditorías individuales de sacas',
+    'Cancelar operação': 'Cancelar operación',
+    'Texto do relatório para copiar': 'Texto del informe para copiar',
+    'Selecione o texto exibido e copie manualmente.': 'Seleccione el texto mostrado y cópielo manualmente.',
+    'Gerar PDF / imprimir relatório detalhado': 'Generar PDF / imprimir informe detallado',
+    'A impressão não está disponível neste momento.': 'La impresión no está disponible en este momento.',
+    'Não foi possível preparar o relatório para impressão.': 'No fue posible preparar el informe para imprimir.',
+    'Ex.: J1_AM1': 'Ej.: J1_AM1',
+    'Informe a identificação da rota.': 'Introduzca la identificación de la ruta.',
+    'Ex.: 60': 'Ej.: 60',
+    'Informe um número de saca usando apenas dígitos.': 'Introduzca un número de saca usando solo dígitos.',
+    'Informe ao menos um número de saca.': 'Introduzca al menos un número de saca.',
+    'Informe ao menos uma rota com numeros de sacas validos.': 'Introduzca al menos una ruta con números de sacas válidos.',
+    'Digite as rotas e os numeros para validar antes de salvar.': 'Introduzca las rutas y los números para validarlos antes de guardar.',
+    'Nome do auditor': 'Nombre del auditor',
+    'Informe o número para localizar a rota.': 'Introduzca el número para localizar la ruta.',
+    'Digite um número de saca válido.': 'Introduzca un número de saca válido.',
+    'Número duplicado em mais de uma rota. Corrija o cadastro antes de auditar.': 'Número duplicado en más de una ruta. Corrija el registro antes de auditar.',
+    'Saca não encontrada nesta operação.': 'No se encontró la saca en esta operación.',
+    'Informe o número da saca.': 'Introduzca el número de saca.',
+    'Informe o nome da pessoa que realizou a auditoria.': 'Introduzca el nombre de la persona que realizó la auditoría.',
+    'Não foi possível registrar a auditoria.': 'No fue posible registrar la auditoría.',
+    'Selecione uma rota para ver as sacas vinculadas. Vermelho indica ocorrência aguardando auditoria; roxo, auditoria concluída com ocorrência; verde, auditoria sem ocorrência. Rotas com ocorrência pendente têm prioridade visual.': 'Seleccione una ruta para ver las sacas vinculadas. El rojo indica una incidencia pendiente de auditoría; el morado, una auditoría completada con incidencia; el verde, una auditoría sin incidencias. Las rutas con incidencias pendientes tienen prioridad visual.',
+    'Nenhuma rota cadastrada. Você pode importar uma planilha ou adicionar uma rota manualmente.': 'No hay rutas registradas. Puede importar una hoja de cálculo o añadir una ruta manualmente.',
+    '+ Adicionar rota': '+ Añadir ruta',
+    '+ Adicionar sacas em lote': '+ Añadir sacas en lote',
+    'Cadastre ou importe uma rota antes de adicionar sacas.': 'Registre o importe una ruta antes de añadir sacas.',
+    'Auditar Saca': 'Auditar saca',
+    'Cadastre ou importe as sacas antes de iniciar uma auditoria.': 'Registre o importe las sacas antes de iniciar una auditoría.',
+    '+ Adicionar saca': '+ Añadir saca',
+    'Realizar nova auditoria': 'Realizar nueva auditoría',
+    'Auditar saca': 'Auditar saca',
+    'Retirar saca': 'Retirar saca',
+    'Gaiolas e Auditoria': 'Jaulas y auditoría',
+
+    // Recebimento XPT
+    'Conteúdo copiado.': 'Contenido copiado.',
+    'Recurso de impressão indisponível.': 'Recurso de impresión no disponible.',
+    'Data e horário:': 'Fecha y hora:',
+    'Empresa:': 'Empresa:',
+    'Não informada': 'No informada',
+    'Colaborador:': 'Colaborador:',
+    'Quantidade total de pacotes:': 'Cantidad total de paquetes:',
+    'Nº': 'N.º',
+    'Não foi possível preparar o PDF.': 'No fue posible preparar el PDF.',
+    'Informe o colaborador para iniciar o recebimento.': 'Introduzca el nombre del colaborador para iniciar la recepción.',
+    'Recebimento iniciado.': 'Recepción iniciada.',
+    'Informe o nome do colaborador.': 'Introduzca el nombre del colaborador.',
+    'Dados do recebimento atualizados.': 'Datos de la recepción actualizados.',
+    'Reabrir este recebimento? A bipagem e a edição dos códigos serão liberadas novamente.': '¿Reabrir esta recepción? Se volverá a permitir el escaneo y la edición de los códigos.',
+    'Recebimento excluído.': 'Recepción eliminada.',
+    'O código deve conter exatamente 11 números.': 'El código debe contener exactamente 11 dígitos.',
+    'Este pacote já está registrado.': 'Este paquete ya está registrado.',
+    'Código alterado.': 'Código modificado.',
+    'Excluir o código': 'Eliminar el código',
+    'Leia pelo menos um código antes de finalizar.': 'Escanee al menos un código antes de finalizar.',
+    'Finalizar recebimento?': '¿Finalizar la recepción?',
+    'Após finalizar, os códigos não poderão ser alterados.': 'Después de finalizar, los códigos no podrán modificarse.',
+    'Operação': 'Operación',
+    'Empresa (opcional)': 'Empresa (opcional)',
+    'Rota (opcional)': 'Ruta (opcional)',
+    'Colaborador (obrigatório)': 'Colaborador (obligatorio)',
+    'Iniciar recebimento': 'Iniciar recepción',
+    'Novo Recebimento': 'Nueva recepción',
+    'Alterar código': 'Modificar código',
+    'Salvar alteração': 'Guardar modificación',
+    'Salvar dados': 'Guardar datos',
+    'Editar dados': 'Editar datos',
+    'Reaberto': 'Reabierto',
+    'Recebimento reaberto em': 'Recepción reabierta el',
+    'A bipagem está liberada.': 'El escaneo está habilitado.',
+    'Histórico de finalizações e reaberturas': 'Historial de finalizaciones y reaperturas',
+    'Reaberto em': 'Reabierto el',
+    'Finalizado em': 'Finalizado el',
+    'pacote(s) recebido(s)': 'paquete(s) recibido(s)',
+    'Bipe ou digite o código do pacote': 'Escanee o introduzca el código del paquete',
+    'Confirmar código': 'Confirmar código',
+    'Pacotes bipados': 'Paquetes escaneados',
+    'Recebimento finalizado em': 'Recepción finalizada el',
+    'Os códigos não podem mais ser alterados.': 'Los códigos ya no se pueden modificar.',
+    'Reabrir recebimento': 'Reabrir recepción',
+    'Copiar códigos (tabela)': 'Copiar códigos (tabla)',
+    'Gerar PDF / imprimir': 'Generar PDF / imprimir',
+    'Finalizar recebimento': 'Finalizar recepción',
+    'Histórico de recebimentos': 'Historial de recepciones',
+    'Consulte e gerencie as operações registradas.': 'Consulte y gestione las operaciones registradas.',
+    'Nenhum recebimento registrado.': 'No hay recepciones registradas.',
+    'Ações': 'Acciones',
+    'Abrir': 'Abrir',
+
+    // XPT - operações, auditorias, veículos e relatórios
+    'Operação de ': 'Operación del ',
+    'ocorrência(s) ainda pendente(s): elas continuarão registradas como pendentes.': 'incidencia(s) aún pendiente(s): seguirán registradas como pendientes.',
+    'Pré-encerramento — operação de ': 'Pre-cierre — operación del ',
+    'Relatório copiado.': 'Informe copiado.',
+    'Operação(ões) encerrada(s)': 'Operación(es) finalizada(s)',
+    'Ver detalhes': 'Ver detalles',
+    'Encerrada em': 'Finalizada el',
+    'não registrado': 'no registrado',
+    'Fim do carregamento:': 'Fin de la carga:',
+    'Aberta há ': 'Abierta hace ',
+    'dia(s)': 'día(s)',
+    'Pendências': 'Pendientes',
+    'Veículos': 'Vehículos',
+    'Veículo': 'Vehículo',
+    'Placa': 'Matrícula',
+    'Motorista': 'Conductor',
+    'Auditor': 'Auditor',
+    'Auditoria': 'Auditoría',
+    'Reauditoria': 'Reauditoría',
+    'Concluída': 'Completada',
+    'Concluído': 'Completado',
+    'Resolver': 'Resolver',
+    'Adicionar veículo': 'Añadir vehículo',
+    'Editar veículo': 'Editar vehículo',
+    'Remover veículo': 'Eliminar vehículo',
+    'Associar rota': 'Asociar ruta',
+    'Rotas associadas': 'Rutas asociadas',
+    'Carregamento encerrado às ': 'Carga finalizada a las ',
+    'encerrada em ': 'finalizada el ',
+    'O relatório usa somente os dados registrados nesta operação.': 'El informe utiliza únicamente los datos registrados en esta operación.',
+    'Crie uma rota para começar a organizar seus QR Codes.': 'Cree una ruta para empezar a organizar sus códigos QR.',
+    "Ativos": "Activos",
+    "Funcionários": "Empleados",
+    "Informe o nome completo do funcionário.": "Introduzca el nombre completo del empleado.",
+    "Já existe um cadastro com este nome: ": "Ya existe un registro con este nombre: ",
+    "Já existe um cadastro com este nome.": "Ya existe un registro con este nombre.",
+    "HR saída": "Hora de salida",
+    "HR entrada": "Hora de entrada",
+    "Funcionário cadastrado.": "Empleado registrado.",
+    "Funcionário (obrigatório)": "Empleado (obligatorio)",
+    "Setor (opcional)": "Sector (opcional)",
+    "REGISTRAR RETORNO": "REGISTRAR REGRESO",
+    "Intervalo liberado: ": "Pausa iniciada: ",
+    "Retorno registrado: ": "Regreso registrado: ",
+    "Sem setor": "Sin sector",
+    " min decorridos · ": " min transcurridos · ",
+    "Histórico de intervalos": "Historial de pausas",
+    "Copiar ativos para WhatsApp": "Copiar pausas activas a WhatsApp",
+    "Copiar histórico para WhatsApp": "Copiar historial a WhatsApp",
+    "Não foi possível copiar automaticamente neste navegador.": "No fue posible copiar automáticamente en este navegador.",
+    "Não há intervalos encerrados para excluir.": "No hay pausas finalizadas para eliminar.",
+    "Excluir histórico": "Eliminar historial",
+    "Período da saída": "Período de salida",
+    "Até": "Hasta",
+    "Gerar backup em PDF": "Generar copia de seguridad en PDF",
+    "Importar e mesclar (JSON)": "Importar y combinar (JSON)",
+    "Backup de dados (JSON) exportado.": "Copia de seguridad (JSON) exportada.",
+    "Backup de Intervalos": "Copia de seguridad de pausas",
+    "Gerado em: ": "Generado el: ",
+    "Cadastro de funcionários": "Registro de empleados",
+    "Registros de intervalos": "Registros de pausas",
+    "Funcionário / setor": "Empleado / sector",
+    "Saída": "Salida",
+    "Retorno previsto": "Regreso previsto",
+    "Retorno real": "Regreso real",
+    "Tempo decorrido": "Tiempo transcurrido",
+    "Em andamento · excedido": "En curso · excedida",
+    "Encerrado · excedido": "Finalizada · excedida",
+    "Encerrado · no prazo": "Finalizada · dentro del plazo",
+    "Mensagem copiada. Cole no WhatsApp.": "Mensaje copiado. Péguelo en WhatsApp.",
+    "Todos os funcionários": "Todos los empleados",
+    "Todos os setores": "Todos los sectores",
+    "(sem setor)": "(sin sector)",
+    "Nome completo": "Nombre completo",
+    "Setor: ": "Sector: ",
+    "Nome contém “": "El nombre contiene “",
+    "Backup inválido: ": "Copia de seguridad no válida: ",
+    "Importação concluída: ": "Importación completada: ",
+    "Já existe outro cadastro com este nome.": "Ya existe outro registro con este nombre.",
+    "Cadastrar funcionário": "Registrar empleado",
+    "Cadastrar": "Registrar",
+    "No prazo (": "Dentro del plazo (",
+    "Excedeu em ": "Se excedió por ",
+    "Cadastro de funcionário excluýdo.": "Registro del empleado eliminado.",
+    "Excluir o cadastro de ": "¿Eliminar el registro de ",
   };
+
+  // Diálogos nativos (alert, confirm e prompt).
+  Object.assign(DICIONARIO, {
+    " esta solicitação? Confirme que a identidade do funcionário foi verificada fora do sistema.": " esta solicitud? Confirme que la identidad del empleado se verificó fuera del sistema.",
+    "? Esta ação só é permitida porque não há intervalos vinculados.": "? Esta acción solo está permitida porque no hay pausas vinculadas.",
+    "Excluir todo o histórico de intervalos (": "¿Eliminar todo el historial de pausas (",
+    " registro(s))? Os intervalos ativos e os cadastros de funcionários serão preservados. Esta ação não pode ser desfeita.": " registro(s))? Se conservarán las pausas activas y los registros de empleados. Esta acción no se puede deshacer.",
+    "Importar \"": "¿Importar \"",
+    "\"? Os totais e as rotas serão atualizados, todas as sacas individuais desta operação serão substituídas e as auditorias vinculadas a elas serão removidas. A numeração começará novamente em 1. As rotas ausentes da planilha serão mantidas sem sacas individuais. Deseja continuar?": "\"? Se actualizarán los totales y las rutas, se sustituirán todas las sacas individuales de esta operación y se eliminarán las auditorías vinculadas. La numeración comenzará nuevamente en 1. Las rutas ausentes de la hoja se mantendrán sin sacas individuales. ¿Desea continuar?",
+    "Novo numero para a saca ": "Nuevo número para la saca ",
+    "Informe um numero inteiro maior que zero.": "Introduzca un número entero mayor que cero.",
+    "A partir desta saca, ": "A partir de esta saca, ",
+    " saca(s) da sequencia serao renumeradas. A distribuicao por rota e o historico das auditorias serao preservados. Deseja continuar?": " saca(s) de la secuencia se renumerarán. Se conservarán la distribución por ruta y el historial de auditorías. ¿Desea continuar?",
+    "Nome do Auditor:": "Nombre del auditor:",
+    "Informe o nome do auditor.": "Introduzca el nombre del auditor.",
+    "Confirmar auditoria da saca ": "¿Confirmar la auditoría de la saca ",
+    " realizada por ": " realizada por ",
+    " da rota ": " de la ruta ",
+    "Retirar a rota ": "¿Retirar la ruta ",
+    "? Todas as sacas vinculadas tambem serao removidas deste aparelho.": "? Todas las sacas vinculadas también se eliminarán de este dispositivo.",
+    "Número da nova saca:": "Número de la nueva saca:",
+    "Este arquivo é um backup completo do QR Sacas. Deseja substituir os dados locais atuais?": "Este archivo es una copia de seguridad completa de QR Sacas. ¿Desea sustituir los datos locales actuales?",
+    "Reabrir este recebimento? A bipagem e a edição dos códigos serão liberadas novamente.": "¿Reabrir esta recepción? Se volverán a habilitar el escaneo y la edición de los códigos.",
+    "Excluir o código ": "¿Eliminar el código ",
+    "Abrir o pré-encerramento desta operação? O relatório será somente para leitura.": "¿Abrir el pre-cierre de esta operación? El informe será de solo lectura.",
+    "Deseja finalizar esta operação? Após a finalização, os dados ficarão somente para consulta.": "¿Desea finalizar esta operación? Después de finalizarla, los datos quedarán disponibles solo para consulta.",
+    "Excluir definitivamente a operação XPT de ": "¿Eliminar definitivamente la operación XPT del ",
+    "? Gaiolas, auditorias, ocorrências, veículos e os dados associados desta operação também serão removidos. Esta ação não pode ser desfeita.": "? También se eliminarán las jaulas, auditorías, incidencias, vehículos y los datos asociados a esta operación. Esta acción no se puede deshacer.",
+    "Remover esta rota do veículo? O histórico da associação será preservado.": "¿Eliminar esta ruta del vehículo? Se conservará el historial de la asociación.",
+    "A importação preencherá novamente os totais de sacas e pacotes. Deseja continuar?": "La importación volverá a completar los totales de sacas y paquetes. ¿Desea continuar?",
+    "Remover a saca ": "¿Eliminar la saca ",
+    "? As sacas atualmente cadastradas serão substituídas pelas sacas recriadas a partir da planilha, seguindo a mesma sequência global do NEX. Deseja continuar?": "? Las sacas registradas actualmente se sustituirán por las sacas recreadas a partir de la hoja de cálculo, siguiendo la misma secuencia global de NEX. ¿Desea continuar?",
+    " vazio na nuvem? Uma cópia dos dados locais será preservada neste aparelho e o módulo local será iniciado vazio.": " vacío en la nube? Se conservará una copia de los datos locales en este dispositivo y el módulo local se iniciará vacío.",
+    "Confirmar alteração da ocorrência para \"": "¿Confirmar el cambio de la incidencia a \"",
+    "\"? O histórico será preservado.": "\"? Se conservará el historial.",
+    "Excluir este recebimento inteiro?": "¿Eliminar esta recepción completa?",
+    "Esta ação apagará a operação e todos os seus códigos. Não poderá ser desfeita.": "Esta acción eliminará la operación y todos sus códigos. No se podrá deshacer.",
+    "Após finalizar, os códigos não poderão ser alterados.": "Después de finalizar, los códigos no podrán modificarse.",
+    "Total de pacotes: ": "Total de paquetes: ",
+    "Colaborador: ": "Empleado: ",
+    "Rota: ": "Ruta: "
+  });
 
   var CHAVES = Object.keys(DICIONARIO).sort(function (a, b) {
     return b.length - a.length;
@@ -605,13 +867,23 @@
       ['placeholder', 'title', 'aria-label'].forEach(function (atributo) {
         if (!el.hasAttribute(atributo)) return;
 
-        if (!Object.prototype.hasOwnProperty.call(originais, atributo)) {
-          originais[atributo] = el.getAttribute(atributo);
+        var atual = el.getAttribute(atributo);
+        var registro = originais[atributo];
+
+        // Se o valor atual não for o último valor aplicado pelo tradutor,
+        // a aplicação atualizou o atributo e esse passa a ser o novo original.
+        if (!registro || atual !== registro.traduzido) {
+          registro = {
+            original: atual,
+            traduzido: atual
+          };
         }
 
-        var traduzido = traduzirTexto(originais[atributo]);
+        var traduzido = traduzirTexto(registro.original);
+        registro.traduzido = traduzido;
+        originais[atributo] = registro;
 
-        if (el.getAttribute(atributo) !== traduzido) {
+        if (atual !== traduzido) {
           el.setAttribute(atributo, traduzido);
         }
       });
@@ -708,6 +980,33 @@
     }
   }
 
+  function instalarTraducaoDialogos() {
+    if (dialogosInstalados) return;
+    dialogosInstalados = true;
+
+    var alertOriginal = window.alert;
+    var confirmOriginal = window.confirm;
+    var promptOriginal = window.prompt;
+
+    if (typeof alertOriginal === 'function') {
+      window.alert = function (mensagem) {
+        return alertOriginal.call(window, traduzirTexto(mensagem));
+      };
+    }
+
+    if (typeof confirmOriginal === 'function') {
+      window.confirm = function (mensagem) {
+        return confirmOriginal.call(window, traduzirTexto(mensagem));
+      };
+    }
+
+    if (typeof promptOriginal === 'function') {
+      window.prompt = function (mensagem, valorPadrao) {
+        return promptOriginal.call(window, traduzirTexto(mensagem), valorPadrao);
+      };
+    }
+  }
+
   function aplicarIdioma() {
     document.documentElement.lang = idioma === 'es' ? 'es' : 'pt-BR';
 
@@ -740,6 +1039,11 @@
           return;
         }
 
+        if (mutacao.type === 'attributes') {
+          traduzirAtributos(mutacao.target);
+          return;
+        }
+
         Array.prototype.forEach.call(mutacao.addedNodes, function (no) {
           if (no.nodeType === Node.TEXT_NODE) {
             traduzirNo(no);
@@ -753,9 +1057,13 @@
     observador.observe(document.body, {
       childList: true,
       subtree: true,
-      characterData: true
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['placeholder', 'title', 'aria-label']
     });
   }
+
+  instalarTraducaoDialogos();
 
   window.MeliNotepadTradutor = {
     idioma: function () {
